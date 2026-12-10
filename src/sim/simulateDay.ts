@@ -5,6 +5,7 @@ import type { Action } from './actions';
 import { countryGdp } from './aggregate';
 import { SPENDING_MAX_SHARE_OF_GDP, TAX_LIMITS, YEARS_PER_GAME_DAY } from './balance';
 import { computeBudget } from './budget';
+import { updateEconomy } from './economy';
 import type { BudgetReport, DayReport, ReportEvent } from './report';
 import type { Country, WorldState } from './types';
 
@@ -15,19 +16,23 @@ export function simulateDay(
   // Werk op een kopie, zodat de invoer nooit verandert.
   const next: WorldState = structuredClone(world);
   const events: ReportEvent[] = [];
+  const policiesBefore = next.countries.map((c) => structuredClone(c.policy));
 
   // Acties worden in volgorde verwerkt; bij dubbele acties wint de laatste.
   for (const action of actions) {
     events.push(applyAction(next, action));
   }
 
+  // Economie: groei, werkloosheid, inflatie en rente, met het nieuwe beleid.
+  const economies = next.countries.map((c, i) => updateEconomy(c, policiesBefore[i]!));
+
   // Begroting: het saldo van deze speldag verandert de staatsschuld.
   const budgets = next.countries.map(settleBudget);
 
-  // Hier komen in volgende stappen de economie, tevredenheid enzovoort.
+  // Hier komen in volgende stappen tevredenheid, populariteit enzovoort.
 
   next.day = world.day + 1;
-  return { world: next, report: { day: world.day, events, budgets } };
+  return { world: next, report: { day: world.day, events, economies, budgets } };
 }
 
 /** Rekent de begroting van één speldag af. Wijzigt de staatsschuld van het land. */

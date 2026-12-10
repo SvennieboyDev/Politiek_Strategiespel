@@ -32,6 +32,11 @@ export interface RegionEconomy {
   gdp: number;
   /** Werkloosheid als fractie van de beroepsbevolking (0,036 = 3,6%). */
   unemploymentRate: number;
+  /**
+   * De werkloosheid waar deze regio vanzelf naartoe beweegt als de economie
+   * precies op de trend groeit. Bij de start gelijk aan de werkloosheid.
+   */
+  naturalUnemploymentRate: number;
 }
 
 /** Een regio: in Nederland een provincie. */
@@ -64,6 +69,17 @@ export interface NationalEconomy {
   otherRevenue: number;
   /** Vaste uitgaven buiten de schuifregelaars, in euro per jaar. */
   otherSpending: number;
+  /** Groei van het bbp in de laatst doorgerekende maand, per jaar (0,015 = 1,5%). */
+  growthRate: number;
+  /**
+   * Het beleid waarbij de economie gewoon de trend volgt (het beleid bij de start).
+   * Afwijkingen hiervan maken de groei hoger of lager.
+   */
+  reference: {
+    taxes: Record<TaxId, number>;
+    /** Uitgaven als fractie van het bbp. */
+    spendingShares: Record<SpendingId, number>;
+  };
 }
 
 /** De belastingen die de speler met een schuifregelaar instelt. */

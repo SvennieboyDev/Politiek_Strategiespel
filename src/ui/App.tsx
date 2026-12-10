@@ -7,6 +7,7 @@ import { computeBudget } from '../sim/budget';
 import type { DayReport } from '../sim/report';
 import { simulateDay } from '../sim/simulateDay';
 import { BudgetSummary } from './BudgetSummary';
+import { EconomyView } from './EconomyView';
 import { OverviewTables } from './OverviewTables';
 import { PolicyPanel } from './PolicyPanel';
 import { ReportView } from './ReportView';
@@ -17,8 +18,9 @@ export function App() {
   const [pending, setPending] = useState<Action[]>([]);
   const [report, setReport] = useState<DayReport | null>(null);
   const country = world.countries[0]!;
+  const preview = previewCountry(country, pending);
   const currentBudget = computeBudget(country);
-  const draftBudget = computeBudget(previewCountry(country, pending));
+  const draftBudget = computeBudget(preview);
 
   function nextDay() {
     const result = simulateDay(world, pending);
@@ -44,6 +46,13 @@ export function App() {
       </p>
 
       {report && <ReportView report={report} countryId={country.id} />}
+
+      <EconomyView
+        country={country}
+        preview={preview}
+        economy={report?.economies.find((e) => e.countryId === country.id)}
+        budget={report?.budgets.find((b) => b.countryId === country.id)}
+      />
 
       <BudgetSummary
         country={country}

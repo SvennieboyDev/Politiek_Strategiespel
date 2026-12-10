@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { formatEuro, formatEuroChange, formatInteger, formatPercent } from './format';
+import {
+  formatEuro,
+  formatEuroChange,
+  formatInteger,
+  formatPercent,
+  formatSignedPercent,
+} from './format';
 
 describe('Nederlandse notatie', () => {
   it('formatteert getallen', () => {
@@ -11,5 +17,8 @@ describe('Nederlandse notatie', () => {
     expect(formatEuro(1040e9)).toBe('€ 1.040 mld');
     expect(formatEuroChange(1.2e9)).toBe('+€ 1,2 mld');
     expect(formatEuroChange(-0.3e9)).toBe('-€ 300 mln');
+    expect(formatSignedPercent(0.0004)).toBe('+0,04%');
+    expect(formatSignedPercent(-0.015, 1)).toBe('-1,5%');
+    expect(formatSignedPercent(0)).toBe('0,00%');
   });
 });

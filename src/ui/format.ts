@@ -30,3 +30,13 @@ export function formatEuroChange(value: number): string {
   if (value === 0) return formatEuro(0);
   return `${value > 0 ? '+' : '-'}${formatEuro(Math.abs(value))}`;
 }
+
+/** Fractie met teken en vast aantal decimalen: 0,0004 → "+0,04%". */
+export function formatSignedPercent(fraction: number, decimals = 2): string {
+  const text = new Intl.NumberFormat('nl-NL', {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+    signDisplay: 'exceptZero',
+  }).format(fraction * 100);
+  return `${text}%`;
+}

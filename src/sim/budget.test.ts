@@ -45,7 +45,8 @@ describe('begroting in simulateDay', () => {
 
   it('verhoogt de staatsschuld met het tekort van één speldag', () => {
     const { world: next, report } = simulateDay(world, []);
-    const budget = computeBudget(world.countries[0]!);
+    // De begroting wordt afgerekend na de economie van die dag (dus met het nieuwe bbp).
+    const budget = report.budgets[0]!.budget;
     const expected = world.countries[0]!.economy.debt - budget.balance * YEARS_PER_GAME_DAY;
     expect(next.countries[0]!.economy.debt).toBeCloseTo(expected, 0);
     expect(report.budgets[0]!.debtBefore).toBe(world.countries[0]!.economy.debt);

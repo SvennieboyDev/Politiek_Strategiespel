@@ -1,9 +1,18 @@
 // Bouwt de beginstate van het spel uit de startdata.
 
-import { START_SATISFACTION } from '../sim/balance';
+import { START_SATISFACTION, TREND_GROWTH } from '../sim/balance';
 import { seedToState } from '../sim/random';
-import { GROUP_IDS, TAX_IDS } from '../sim/types';
-import type { Country, GroupId, Groups, Policy, Region, TaxId, WorldState } from '../sim/types';
+import { GROUP_IDS, SPENDING_IDS, TAX_IDS } from '../sim/types';
+import type {
+  Country,
+  GroupId,
+  Groups,
+  Policy,
+  Region,
+  SpendingId,
+  TaxId,
+  WorldState,
+} from '../sim/types';
 import { NL_NATIONAL, NL_PROVINCES } from './netherlands';
 import { NL_BUDGET, NL_TAX_REVENUE } from './netherlandsBudget';
 import { NL_POLICY } from './netherlandsPolicy';
@@ -54,7 +63,11 @@ export function createRegion(data: ProvinceData): Region {
     name: data.name,
     children,
     groups,
-    economy: { gdp: data.gdp, unemploymentRate: data.unemploymentRate },
+    economy: {
+      gdp: data.gdp,
+      unemploymentRate: data.unemploymentRate,
+      naturalUnemploymentRate: data.unemploymentRate,
+    },
   };
 }
 
@@ -74,6 +87,12 @@ export function calibrateTaxBaseShares(
   return shares;
 }
 
+function spendingShares(policy: Policy, gdp: number): Record<SpendingId, number> {
+  const shares = {} as Record<SpendingId, number>;
+  for (const id of SPENDING_IDS) shares[id] = policy.spending[id] / gdp;
+  return shares;
+}
+
 export function createNetherlands(): Country {
   const regions = NL_PROVINCES.map(createRegion);
   const policy = structuredClone(NL_POLICY);
@@ -89,6 +108,11 @@ export function createNetherlands(): Country {
       taxBaseShares: calibrateTaxBaseShares(NL_TAX_REVENUE, policy, gdp),
       otherRevenue: NL_BUDGET.otherRevenue,
       otherSpending: NL_BUDGET.otherSpending,
+      growthRate: TREND_GROWTH,
+      reference: {
+        taxes: { ...policy.taxes },
+        spendingShares: spendingShares(policy, gdp),
+      },
     },
     policy,
   };

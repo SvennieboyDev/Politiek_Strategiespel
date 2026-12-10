@@ -1,12 +1,10 @@
-// Overzicht van een land: economie, bevolkingsgroepen en provincies.
+// Overzicht van een land: bevolkingsgroepen en provincies.
 
 import { GROUP_INFO } from '../data/groups';
 import {
-  countryGdp,
   countryGroupSatisfaction,
   countryGroupSize,
   countryPopulation,
-  countryUnemploymentRate,
   regionPopulation,
 } from '../sim/aggregate';
 import { GROUP_IDS } from '../sim/types';
@@ -17,16 +15,8 @@ import { cell, left, table } from './styles';
 export function OverviewTables({ country }: { country: Country }) {
   return (
     <>
-      <h2>Economie</h2>
-      <ul>
-        <li>Inwoners: {formatInteger(countryPopulation(country))}</li>
-        <li>Bbp: {formatEuro(countryGdp(country))}</li>
-        <li>Werkloosheid: {formatPercent(countryUnemploymentRate(country))}</li>
-        <li>Inflatie: {formatPercent(country.economy.inflation)}</li>
-        <li>Staatsschuld: {formatEuro(country.economy.debt)}</li>
-      </ul>
-
       <h2>Bevolkingsgroepen</h2>
+      <p>Inwoners: {formatInteger(countryPopulation(country))}</p>
       <table style={table}>
         <thead>
           <tr>

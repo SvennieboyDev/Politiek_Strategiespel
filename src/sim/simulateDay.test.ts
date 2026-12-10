@@ -45,7 +45,9 @@ describe('simulateDay', () => {
     const { world: next, report } = simulateDay(world, [
       { type: 'setSpending', countryId: 'nl', category: 'education', value: 50e9 },
     ]);
-    expect(next.countries[0]!.policy.spending.education).toBe(50e9);
+    // Na het besluit groeit de post nog één maand mee met de economie (indexatie).
+    const indexed = 50e9 * (next.countries[0]!.economy.growthRate + 1) ** (1 / 12);
+    expect(next.countries[0]!.policy.spending.education).toBeCloseTo(indexed, 0);
     expect(report.events[0]).toEqual({
       type: 'spendingChanged',
       countryId: 'nl',
@@ -67,7 +69,7 @@ describe('simulateDay', () => {
     const action: Action = { type: 'setTaxRate', countryId: 'xx', tax: 'vat', value: 0.2 };
     const { world: next, report } = simulateDay(world, [action]);
     expect(report.events).toEqual([{ type: 'actionRejected', action, reason: 'unknownCountry' }]);
-    expect(next.countries[0]!.policy).toEqual(nl().policy);
+    expect(next).toEqual(simulateDay(world, []).world);
   });
 
   it('weigert waarden buiten het toegestane bereik', () => {
@@ -80,7 +82,7 @@ describe('simulateDay', () => {
     ];
     const { world: next, report } = simulateDay(world, bad);
     expect(report.events.every((e) => e.type === 'actionRejected')).toBe(true);
-    expect(next.countries[0]!.policy).toEqual(nl().policy);
+    expect(next).toEqual(simulateDay(world, []).world);
   });
 
   it('levert JSON-serialiseerbare uitvoer', () => {

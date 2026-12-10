@@ -5,6 +5,34 @@ import type { Action } from './actions';
 import type { Budget } from './budget';
 import type { SpendingId, TaxId } from './types';
 
+/** Een oorzaak van een verandering, met de bijdrage (fractie per jaar). */
+export type Cause =
+  | { kind: 'trend'; value: number }
+  | { kind: 'tax'; tax: TaxId; value: number }
+  | { kind: 'spending'; category: SpendingId; value: number }
+  | { kind: 'debt'; value: number }
+  | { kind: 'growthGap'; value: number } // groei boven of onder de trend
+  | { kind: 'reversion'; value: number } // terug naar het normale niveau
+  | { kind: 'vatChange'; value: number }
+  | { kind: 'exciseChange'; value: number };
+
+export interface EconomyReport {
+  countryId: string;
+  gdpBefore: number;
+  gdpAfter: number;
+  /** Groei per jaar in deze speldag. */
+  growthRate: number;
+  growthCauses: Cause[];
+  unemploymentBefore: number;
+  unemploymentAfter: number;
+  unemploymentCauses: Cause[];
+  inflationBefore: number;
+  inflationAfter: number;
+  inflationCauses: Cause[];
+  interestRateBefore: number;
+  interestRateAfter: number;
+}
+
 export type RejectionReason = 'unknownCountry' | 'outOfRange';
 
 export type ReportEvent =
@@ -33,5 +61,6 @@ export interface DayReport {
   /** De dag die is doorgerekend. */
   day: number;
   events: ReportEvent[];
+  economies: EconomyReport[];
   budgets: BudgetReport[];
 }

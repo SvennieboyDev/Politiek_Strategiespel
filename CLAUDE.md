@@ -40,7 +40,7 @@ Om te testen is er een knop **"Volgende dag"** in plaats van een echte tick om m
 
 ## Fase 1: wat we nu bouwen
 
-- Nederland met de 12 provincies (nog zonder kaart).
+- Nederland met de 12 provincies, op een kaart van Europa: je eigen land wit, water blauw, andere landen grijs (nog niet speelbaar). Kaartdata: Natural Earth 1:10m, gegenereerd met `scripts/build-map.mjs`.
 - Vijf bevolkingsgroepen op basis van inkomstenbron: armen (uitkering), middenklasse (loon), ondernemers (winst), ouderen (pensioen), studenten (studiefinanciering). Elke groep heeft eigen wensen en een eigen tevredenheid.
 - Schuifregelaars voor belastingen en uitgaven.
 - Economie: BBP, werkloosheid, inflatie, staatsschuld, met het verschil ten opzichte van gisteren en de oorzaken.
@@ -48,7 +48,13 @@ Om te testen is er een knop **"Volgende dag"** in plaats van een echte tick om m
 - Populariteit en bureaucratie zoals beschreven in `ONTWERP.md`.
 - Een eenvoudige dagkrant met de belangrijkste gebeurtenissen van de dag.
 
-**Nog niet bouwen:** de kaart, andere landen en bots, diplomatie, oorlog, allianties, multiplayer en de server. Die komen in latere fases.
+**Nog niet bouwen:** andere speelbare landen en bots, diplomatie, oorlog, allianties, multiplayer en de server. Die komen in latere fases.
+
+## Stijl van de interface
+
+- Simpel en rustig; niet "AI-achtig".
+- Weinig tekst: geen uitleg die spelers zelf ontdekken. Tekst alleen waar het nodig is.
+- De kaart moet fijn zijn om naar te kijken, met echte, gedetailleerde landsgrenzen.
 
 ## Werkwijze
 

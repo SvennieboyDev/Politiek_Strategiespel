@@ -1,38 +1,57 @@
-// De acties die de speler vandaag klaarzet. Per schuifregelaar is er hooguit
-// één actie; zet de speler hem terug op de huidige waarde, dan verdwijnt die.
+// De acties die de speler vandaag klaarzet. Per regelaar, project of knop is er
+// hooguit één actie; staat een regelaar terug op de huidige waarde, dan vervalt die.
 
 import type { Action } from '../sim/actions';
-import type { Country, Policy } from '../sim/types';
+import type { Country } from '../sim/types';
 
-function sameControl(a: Action, b: Action): boolean {
-  if (a.countryId !== b.countryId) return false;
-  if (a.type === 'setTaxRate' && b.type === 'setTaxRate') return a.tax === b.tax;
-  if (a.type === 'setSpending' && b.type === 'setSpending') return a.category === b.category;
-  return false;
+function controlKey(a: Action): string {
+  switch (a.type) {
+    case 'setTaxRate':
+      return `tax:${a.tax}`;
+    case 'setSpending':
+      return `spending:${a.category}`;
+    case 'fundProject':
+      return `project:${a.projectId}`;
+    case 'changeBureaucracy':
+      return `bureaucracy:${a.direction}`;
+  }
 }
 
-function currentValue(action: Action, policy: Policy): number {
-  return action.type === 'setTaxRate'
-    ? policy.taxes[action.tax]
-    : policy.spending[action.category];
+function isNoChange(a: Action, country: Country): boolean {
+  switch (a.type) {
+    case 'setTaxRate':
+      return country.policy.taxes[a.tax] === a.value;
+    case 'setSpending':
+      return country.policy.spending[a.category] === a.value;
+    case 'fundProject':
+      return a.amount <= 0;
+    case 'changeBureaucracy':
+      return false;
+  }
 }
 
 /** Voegt een actie toe of vervangt die voor dezelfde regelaar. */
-export function upsertAction(pending: readonly Action[], action: Action, policy: Policy): Action[] {
-  const rest = pending.filter((a) => !sameControl(a, action));
-  return currentValue(action, policy) === action.value ? rest : [...rest, action];
+export function upsertAction(pending: readonly Action[], action: Action, country: Country): Action[] {
+  const key = controlKey(action);
+  const rest = pending.filter((a) => controlKey(a) !== key);
+  return isNoChange(action, country) ? rest : [...rest, action];
 }
 
-/**
- * Een kopie van het land met de klaargezette besluiten erin, alleen om vooraf
- * te laten zien wat ze doen. De echte state verandert pas in simulateDay.
- */
-export function previewCountry(country: Country, pending: readonly Action[]): Country {
-  const policy = structuredClone(country.policy);
-  for (const a of pending) {
-    if (a.countryId !== country.id) continue;
-    if (a.type === 'setTaxRate') policy.taxes[a.tax] = a.value;
-    else policy.spending[a.category] = a.value;
-  }
-  return { ...country, policy };
+/** Zet een knop-actie aan of uit. */
+export function toggleAction(pending: readonly Action[], action: Action): Action[] {
+  const key = controlKey(action);
+  return pending.some((a) => controlKey(a) === key)
+    ? pending.filter((a) => controlKey(a) !== key)
+    : [...pending, action];
+}
+
+export function findPending<T extends Action['type']>(
+  pending: readonly Action[],
+  type: T,
+  match: (a: Extract<Action, { type: T }>) => boolean,
+): Extract<Action, { type: T }> | undefined {
+  return pending.find(
+    (a): a is Extract<Action, { type: T }> =>
+      a.type === type && match(a as Extract<Action, { type: T }>),
+  );
 }

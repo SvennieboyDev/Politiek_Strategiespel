@@ -18,4 +18,23 @@ export interface SetSpendingAction {
   value: number;
 }
 
-export type Action = SetTaxRateAction | SetSpendingAction;
+/** Zet politiek vermogen in de pot van een groot project. */
+export interface FundProjectAction {
+  type: 'fundProject';
+  countryId: string;
+  projectId: string;
+  amount: number;
+}
+
+/** Regels schrappen (bureaucratie omlaag) of extra controles (omhoog). */
+export interface ChangeBureaucracyAction {
+  type: 'changeBureaucracy';
+  countryId: string;
+  direction: 'down' | 'up';
+}
+
+export type Action =
+  | SetTaxRateAction
+  | SetSpendingAction
+  | FundProjectAction
+  | ChangeBureaucracyAction;

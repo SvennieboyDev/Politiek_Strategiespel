@@ -1,80 +1,133 @@
-// Hoofdscherm. De interface verzamelt acties; simulateDay verwerkt ze.
+// Hoofdscherm: kaart, bovenbalk en panelen. De interface verzamelt acties;
+// alleen simulateDay verwerkt ze.
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { createInitialWorld } from '../data/initialWorld';
 import type { Action } from '../sim/actions';
 import { computeBudget } from '../sim/budget';
-import type { DayReport } from '../sim/report';
 import { simulateDay } from '../sim/simulateDay';
-import { BudgetSummary } from './BudgetSummary';
-import { EconomyView } from './EconomyView';
-import { GroupsView } from './GroupsView';
-import { PolicyPanel } from './PolicyPanel';
-import { ProvinceTable } from './ProvinceTable';
-import { ReportView } from './ReportView';
-import { previewCountry, upsertAction } from './pendingActions';
+import { MapView } from './map/MapView';
+import { Newspaper } from './newspaper/Newspaper';
+import { EconomyPanel } from './panels/EconomyPanel';
+import { Panel } from './panels/Panel';
+import { PeoplePanel } from './panels/PeoplePanel';
+import { PolicyPanel } from './panels/PolicyPanel';
+import { ProjectsPanel } from './panels/ProjectsPanel';
+import { ProvincePanel } from './panels/ProvincePanel';
+import { toggleAction, upsertAction } from './pendingActions';
+import { makePlan } from './plan';
+import { clearGame, loadGame, saveGame } from './storage';
+import type { SavedGame } from './storage';
+import { TopBar } from './TopBar';
+import type { Tab } from './TopBar';
+
+const TITLES: Record<Tab, string> = {
+  policy: 'Beleid',
+  economy: 'Economie',
+  people: 'Bevolking',
+  projects: 'Projecten',
+};
+
+function newGame(): SavedGame {
+  return { world: createInitialWorld(Date.now() % 2 ** 31), report: null };
+}
 
 export function App() {
-  const [world, setWorld] = useState(() => createInitialWorld(1));
+  const [game, setGame] = useState<SavedGame>(() => loadGame() ?? newGame());
   const [pending, setPending] = useState<Action[]>([]);
-  const [report, setReport] = useState<DayReport | null>(null);
-  const country = world.countries[0]!;
-  const preview = previewCountry(country, pending);
-  const currentBudget = computeBudget(country);
-  const draftBudget = computeBudget(preview);
+  const [tab, setTab] = useState<Tab | null>(null);
+  const [paper, setPaper] = useState(false);
+  const [selected, setSelected] = useState<string | null>(null);
+
+  const country = game.world.countries[0]!;
+  const plan = useMemo(() => makePlan(country, pending), [country, pending]);
+  const preview = pending.length > 0 ? plan.country : null;
+  const currentBudget = useMemo(() => computeBudget(country), [country]);
+  const draftBudget = useMemo(() => computeBudget(plan.country), [plan]);
+  const names = useMemo(
+    () => Object.fromEntries(country.regions.map((r) => [r.id, r.name])),
+    [country],
+  );
+  const region = country.regions.find((r) => r.id === selected);
+  const find = <T extends { countryId: string }>(list: T[] | undefined) =>
+    list?.find((x) => x.countryId === country.id);
 
   function nextDay() {
-    const result = simulateDay(world, pending);
-    setWorld(result.world);
-    setReport(result.report);
+    const result = simulateDay(game.world, pending);
+    const next = { world: result.world, report: result.report };
+    setGame(next);
+    saveGame(next);
     setPending([]);
+    setPaper(true);
   }
 
+  function restart() {
+    if (!window.confirm('Nieuw spel beginnen? Je huidige spel gaat verloren.')) return;
+    clearGame();
+    setGame(newGame());
+    setPending([]);
+    setPaper(false);
+    setTab(null);
+  }
+
+  const onChange = (action: Action) => setPending((p) => upsertAction(p, action, country));
+  const onToggle = (action: Action) => setPending((p) => toggleAction(p, action));
+
   return (
-    <main style={{ fontFamily: 'system-ui, sans-serif', padding: 24 }}>
-      <h1>
-        {country.name} — dag {world.day}
-      </h1>
-
-      <p>
-        <button onClick={nextDay}>Volgende dag</button>{' '}
-        {pending.length > 0 && (
-          <>
-            {pending.length} besluit{pending.length === 1 ? '' : 'en'} klaargezet{' '}
-            <button onClick={() => setPending([])}>Wissen</button>
-          </>
-        )}
-      </p>
-
-      {report && <ReportView report={report} countryId={country.id} />}
-
-      <EconomyView
+    <>
+      <MapView selected={selected} onSelect={setSelected} names={names} />
+      <TopBar
         country={country}
-        preview={preview}
-        economy={report?.economies.find((e) => e.countryId === country.id)}
-        budget={report?.budgets.find((b) => b.countryId === country.id)}
+        day={game.world.day}
+        capitalLeft={plan.capitalLeft}
+        tab={tab}
+        hasPaper={game.report !== null}
+        onTab={setTab}
+        onPaper={() => setPaper(true)}
+        onNextDay={nextDay}
+        onNewGame={restart}
       />
 
-      <GroupsView
-        country={country}
-        preview={pending.length > 0 ? preview : undefined}
-        report={report?.satisfaction.find((s) => s.countryId === country.id)}
-      />
+      {tab && (
+        <Panel title={TITLES[tab]} onClose={() => setTab(null)}>
+          {tab === 'policy' && (
+            <PolicyPanel
+              country={country}
+              pending={pending}
+              plan={plan}
+              draftBudget={draftBudget}
+              onChange={onChange}
+              onToggle={onToggle}
+            />
+          )}
+          {tab === 'economy' && (
+            <EconomyPanel
+              country={country}
+              preview={preview}
+              economy={find(game.report?.economies)}
+              budget={find(game.report?.budgets)}
+              current={currentBudget}
+              draft={preview ? draftBudget : null}
+            />
+          )}
+          {tab === 'people' && (
+            <PeoplePanel country={country} preview={preview} report={find(game.report?.satisfaction)} />
+          )}
+          {tab === 'projects' && (
+            <ProjectsPanel country={country} pending={pending} plan={plan} onChange={onChange} />
+          )}
+        </Panel>
+      )}
 
-      <BudgetSummary
-        country={country}
-        current={currentBudget}
-        draft={pending.length > 0 ? draftBudget : undefined}
-      />
+      {region && (
+        <Panel title={region.name} side="right" onClose={() => setSelected(null)}>
+          <ProvincePanel country={country} region={region} />
+        </Panel>
+      )}
 
-      <PolicyPanel
-        country={country}
-        pending={pending}
-        draftBudget={draftBudget}
-        onChange={(action) => setPending((p) => upsertAction(p, action, country.policy))}
-      />
-
-      <ProvinceTable country={country} />
-    </main>
+      {paper && game.report && (
+        <Newspaper report={game.report} country={country} onClose={() => setPaper(false)} />
+      )}
+    </>
   );
 }

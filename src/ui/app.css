@@ -1,0 +1,264 @@
+:root {
+  --water: #9bbbdc;
+  --land-other: #d9d9d5;
+  --land-other-line: #b3b3ae;
+  --land-own: #ffffff;
+  --land-own-line: #b9b9b9;
+  --ink: #222;
+  --muted: #777;
+  --line: #c8c8c8;
+  --accent: #24466b;
+  --up: #2e7d32;
+  --down: #b23b3b;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-size: 14px;
+  color: var(--ink);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  overflow: hidden;
+  background: var(--water);
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  padding: 4px 10px;
+  cursor: pointer;
+}
+button:hover {
+  background: #f3f3f3;
+}
+button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+button.primary:hover {
+  background: #1b3654;
+}
+button.active {
+  background: #e8edf3;
+  border-color: #9fb2c8;
+}
+button.link {
+  border: none;
+  background: none;
+  padding: 0 4px;
+  color: var(--muted);
+}
+
+input[type='range'] {
+  accent-color: var(--accent);
+  width: 140px;
+}
+
+/* Bovenbalk */
+.topbar {
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 0 12px;
+  background: #fff;
+  border-bottom: 1px solid var(--line);
+  z-index: 10;
+  white-space: nowrap;
+}
+.topbar .country {
+  font-weight: 600;
+}
+.topbar .stat {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.1;
+}
+.topbar .stat small {
+  color: var(--muted);
+  font-size: 11px;
+}
+.topbar nav {
+  display: flex;
+  gap: 4px;
+  margin-left: auto;
+}
+
+/* Kaart */
+.map {
+  position: fixed;
+  inset: 44px 0 0 0;
+  touch-action: none;
+}
+.map svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+}
+.map svg:active {
+  cursor: grabbing;
+}
+.map .country {
+  fill: var(--land-other);
+  stroke: var(--land-other-line);
+  stroke-width: 0.7;
+  vector-effect: non-scaling-stroke;
+}
+.map .lake {
+  fill: var(--water);
+}
+.map .province {
+  fill: var(--land-own);
+  stroke: var(--land-own-line);
+  stroke-width: 0.7;
+  vector-effect: non-scaling-stroke;
+  cursor: pointer;
+}
+.map .province:hover {
+  fill: #f0f3f6;
+}
+.map .province.selected {
+  fill: #e1eaf3;
+  stroke: #5b7896;
+  stroke-width: 1.4;
+}
+.map .zoom {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.map .zoom button {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+}
+
+/* Panelen */
+.panel {
+  position: fixed;
+  top: 56px;
+  bottom: 12px;
+  width: 480px;
+  background: #fff;
+  border: 1px solid var(--line);
+  overflow: auto;
+  padding: 10px 14px 14px;
+  z-index: 5;
+}
+.panel.left {
+  left: 12px;
+}
+.panel.right {
+  right: 12px;
+  width: 320px;
+  bottom: auto;
+  max-height: calc(100% - 68px);
+}
+.panel header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+.panel h2 {
+  font-size: 16px;
+  margin: 0;
+}
+.panel h3 {
+  font-size: 13px;
+  margin: 16px 0 4px;
+  color: var(--muted);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+table.t {
+  width: 100%;
+  border-collapse: collapse;
+}
+table.t td,
+table.t th {
+  padding: 3px 4px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+table.t th {
+  font-weight: 500;
+  color: var(--muted);
+  font-size: 12px;
+}
+table.t td:first-child,
+table.t th:first-child {
+  text-align: left;
+}
+table.t tr + tr td {
+  border-top: 1px solid #eee;
+}
+table.t td.why {
+  text-align: left;
+  color: var(--muted);
+  font-size: 12px;
+  white-space: normal;
+  border-top: none;
+  padding: 0 4px 4px;
+}
+table.t.policy input[type='range'] {
+  width: 120px;
+}
+
+.up {
+  color: var(--up);
+}
+.down {
+  color: var(--down);
+}
+.muted {
+  color: var(--muted);
+}
+.changed {
+  font-weight: 600;
+}
+.over {
+  color: var(--down);
+  font-weight: 600;
+}
+
+.bar {
+  height: 6px;
+  background: #e6e6e6;
+  margin-top: 3px;
+}
+.bar > div {
+  height: 100%;
+  background: var(--accent);
+}
+
+.project {
+  padding: 8px 0;
+  border-top: 1px solid #eee;
+}
+.project .row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  align-items: center;
+}
+.map .lake {
+  pointer-events: none;
+}

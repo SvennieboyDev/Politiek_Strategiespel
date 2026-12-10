@@ -1,37 +1,35 @@
 import { describe, expect, it } from 'vitest';
-import { NL_POLICY } from '../data/netherlandsPolicy';
-import type { Action } from '../sim/actions';
 import { createNetherlands } from '../data/initialWorld';
-import { previewCountry, upsertAction } from './pendingActions';
+import type { Action } from '../sim/actions';
+import { toggleAction, upsertAction } from './pendingActions';
 
+const nl = createNetherlands();
 const vat = (value: number): Action => ({ type: 'setTaxRate', countryId: 'nl', tax: 'vat', value });
-const police = (value: number): Action => ({
-  type: 'setSpending',
+const fund = (amount: number): Action => ({
+  type: 'fundProject',
   countryId: 'nl',
-  category: 'police',
-  value,
+  projectId: 'lelylijn',
+  amount,
 });
 
 describe('upsertAction', () => {
   it('houdt per regelaar alleen de laatste actie', () => {
-    let pending = upsertAction([], vat(0.22), NL_POLICY);
-    pending = upsertAction(pending, police(8e9), NL_POLICY);
-    pending = upsertAction(pending, vat(0.23), NL_POLICY);
-    expect(pending).toEqual([police(8e9), vat(0.23)]);
+    let pending = upsertAction([], vat(0.22), nl);
+    pending = upsertAction(pending, fund(10), nl);
+    pending = upsertAction(pending, vat(0.23), nl);
+    expect(pending).toEqual([fund(10), vat(0.23)]);
   });
 
-  it('verwijdert de actie als de regelaar terug op de huidige waarde staat', () => {
-    const pending = upsertAction([vat(0.22)], vat(NL_POLICY.taxes.vat), NL_POLICY);
-    expect(pending).toEqual([]);
+  it('verwijdert de actie als er niets meer verandert', () => {
+    expect(upsertAction([vat(0.22)], vat(nl.policy.taxes.vat), nl)).toEqual([]);
+    expect(upsertAction([fund(10)], fund(0), nl)).toEqual([]);
   });
 });
 
-describe('previewCountry', () => {
-  it('zet de besluiten in een kopie en laat het origineel ongemoeid', () => {
-    const nl = createNetherlands();
-    const preview = previewCountry(nl, [vat(0.25), police(9e9)]);
-    expect(preview.policy.taxes.vat).toBe(0.25);
-    expect(preview.policy.spending.police).toBe(9e9);
-    expect(nl.policy).toEqual(NL_POLICY);
+describe('toggleAction', () => {
+  it('zet een knop aan en weer uit', () => {
+    const a: Action = { type: 'changeBureaucracy', countryId: 'nl', direction: 'down' };
+    expect(toggleAction(toggleAction([], a), a)).toEqual([]);
+    expect(toggleAction([], a)).toEqual([a]);
   });
 });

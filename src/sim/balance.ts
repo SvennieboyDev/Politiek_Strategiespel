@@ -200,3 +200,60 @@ export const BASE_INTEREST_RATE = 0.015;
 export const DEBT_RISK_PREMIUM = 0.05;
 /** Deel van de schuld dat per speldag tegen de nieuwe rente wordt hergefinancierd (looptijd ~7 jaar). */
 export const REFINANCING_SHARE = 1 / 84;
+
+// ---------------------------------------------------------------------------
+// Politiek: populariteit, bureaucratie en politiek vermogen.
+// ---------------------------------------------------------------------------
+
+export const START_BUREAUCRACY = 55;
+
+/** Dagbudget politiek vermogen: minimaal dit, ook bij 0% populariteit... */
+export const CAPITAL_MIN = 10;
+/** ...en dit bij 100% populariteit. */
+export const CAPITAL_MAX = 100;
+
+/** Kosten per procentpunt belastingwijziging. */
+export const TAX_CHANGE_COST = 3;
+/** Kosten per procent wijziging van een uitgavenpost. */
+export const SPENDING_CHANGE_COST = 0.6;
+/** Elk punt dat de gemiddelde doeltevredenheid daalt, maakt een besluit zoveel duurder (fractie). */
+export const OPINION_COST_FACTOR = 0.15;
+export const OPINION_COST_MIN = 0.5;
+export const OPINION_COST_MAX = 3;
+
+/** Kosten en effect van regels schrappen / extra controles. */
+export const BUREAUCRACY_ACTION = {
+  down: { cost: 30, change: -5 },
+  up: { cost: 15, change: 5 },
+};
+/** Bureaucratie groeit vanzelf, en door elk nieuw besluit. */
+export const BUREAUCRACY_CREEP = 0.1;
+export const BUREAUCRACY_PER_DECISION = 0.3;
+/** Effect van ambtenarensalarissen: 10% lager geeft per speldag +0,3 bureaucratie. */
+export const BUREAUCRACY_WAGE_EFFECT = -0.03;
+
+/** Onder deze bureaucratie gaan er dingen mis (fouten, schandalen, vertraging)... */
+export const BUREAUCRACY_LOW = 35;
+/** ...en boven deze wordt het land star (mensen vallen tussen wal en schip). */
+export const BUREAUCRACY_HIGH = 70;
+/** Kans per speldag op een incident bij de uiterste bureaucratie (0 of 100). */
+export const INCIDENT_MAX_CHANCE = 0.3;
+
+/** Onder deze populariteit wordt er gestaakt en geprotesteerd. */
+export const UNREST_THRESHOLD = 35;
+/** Groeiverlies per jaar bij 0% populariteit. */
+export const UNREST_MAX_GROWTH_EFFECT = -0.03;
+/** Kans per speldag op een staking bij 0% populariteit. */
+export const STRIKE_MAX_CHANCE = 0.5;
+/** Groeiverlies (per jaar) in de maand van een staking. */
+export const STRIKE_GROWTH_EFFECT = -0.03;
+/** Onder deze populariteit vertrekken ondernemers en studenten naar het buitenland. */
+export const BRAIN_DRAIN_THRESHOLD = 15;
+/** Deel dat per speldag vertrekt bij 0% populariteit. */
+export const BRAIN_DRAIN_MAX = 0.003;
+
+/** Incidenten. */
+export const TAX_ERROR_SHARE = 0.03; // deel van een maand belastinginkomsten
+export const SCANDAL_SATISFACTION = -3;
+export const CRACKS_SATISFACTION = -3; // armen en ouderen
+export const PROJECT_DELAY_MONTHS = 2;

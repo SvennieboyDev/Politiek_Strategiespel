@@ -1,6 +1,8 @@
 // Bouwt de beginstate van het spel uit de startdata.
 
-import { START_SATISFACTION, START_WISHES, TREND_GROWTH } from '../sim/balance';
+import { START_BUREAUCRACY, START_SATISFACTION, START_WISHES, TREND_GROWTH } from '../sim/balance';
+import { capitalBudget } from '../sim/capital';
+import { popularity } from '../sim/politics';
 import { seedToState } from '../sim/random';
 import { GROUP_IDS, SPENDING_IDS, TAX_IDS } from '../sim/types';
 import type {
@@ -67,6 +69,7 @@ export function createRegion(data: ProvinceData): Region {
       gdp: data.gdp,
       unemploymentRate: data.unemploymentRate,
       naturalUnemploymentRate: data.unemploymentRate,
+      growthBonus: 0,
     },
   };
 }
@@ -97,7 +100,7 @@ export function createNetherlands(): Country {
   const regions = NL_PROVINCES.map(createRegion);
   const policy = structuredClone(NL_POLICY);
   const gdp = regions.reduce((sum, r) => sum + r.economy.gdp, 0);
-  return {
+  const country: Country = {
     id: 'nl',
     name: 'Nederland',
     regions,
@@ -116,7 +119,12 @@ export function createNetherlands(): Country {
     },
     policy,
     wishes: structuredClone(START_WISHES),
+    politics: { popularity: 0, bureaucracy: START_BUREAUCRACY, capital: 0 },
+    projects: [],
   };
+  country.politics.popularity = popularity(country);
+  country.politics.capital = capitalBudget(country.politics.popularity);
+  return country;
 }
 
 export function createInitialWorld(seed: number): WorldState {

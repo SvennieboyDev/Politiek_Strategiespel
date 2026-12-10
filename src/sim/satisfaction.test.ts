@@ -13,6 +13,8 @@ const nl = (w: WorldState) => w.countries[0]!;
 
 function run(days: number, actions: Action[] = []): WorldState {
   let w = createInitialWorld(1);
+  // Genoeg politiek vermogen, zodat ook grote besluiten doorgaan.
+  w.countries[0]!.politics.capital = 1e6;
   for (let i = 0; i < days; i++) w = simulateDay(w, i === 0 ? actions : []).world;
   return w;
 }

@@ -29,6 +29,12 @@ export function causeLabel(cause: Cause, context: CauseContext): string {
       return `Btw-${up ? 'verhoging' : 'verlaging'}`;
     case 'exciseChange':
       return `Accijns${up ? 'verhoging' : 'verlaging'}`;
+    case 'unrest':
+      return 'Onrust';
+    case 'strike':
+      return 'Staking';
+    case 'projects':
+      return 'Projecten';
   }
 }
 

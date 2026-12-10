@@ -1,5 +1,5 @@
 // Het dagrapport: wat er tijdens de doorrekening van een dag is gebeurd.
-// Gewone data; de interface maakt er tekst van (later ook de dagkrant).
+// Gewone data; de interface maakt er tekst van (onder andere de dagkrant).
 
 import type { Action } from './actions';
 import type { Budget } from './budget';
@@ -14,7 +14,10 @@ export type Cause =
   | { kind: 'growthGap'; value: number } // groei boven of onder de trend
   | { kind: 'reversion'; value: number } // terug naar het normale niveau
   | { kind: 'vatChange'; value: number }
-  | { kind: 'exciseChange'; value: number };
+  | { kind: 'exciseChange'; value: number }
+  | { kind: 'unrest'; value: number } // lage populariteit: onrust
+  | { kind: 'strike'; value: number }
+  | { kind: 'projects'; value: number }; // opgeleverde projecten
 
 export interface EconomyReport {
   countryId: string;
@@ -33,7 +36,20 @@ export interface EconomyReport {
   interestRateAfter: number;
 }
 
-export type RejectionReason = 'unknownCountry' | 'outOfRange';
+export type RejectionReason =
+  | 'unknownCountry'
+  | 'outOfRange'
+  | 'notEnoughCapital'
+  | 'unknownProject'
+  | 'projectNotOpen';
+
+/** Toevallige gebeurtenissen. */
+export type IncidentKind =
+  | 'taxError' // lage bureaucratie: belasting niet goed geïnd
+  | 'scandal' // lage bureaucratie: schandaal
+  | 'projectDelay' // te lage of te hoge bureaucratie
+  | 'cracks' // hoge bureaucratie: mensen vallen tussen wal en schip
+  | 'strike'; // lage populariteit
 
 export type ReportEvent =
   | { type: 'taxChanged'; countryId: string; tax: TaxId; from: number; to: number }
@@ -44,6 +60,19 @@ export type ReportEvent =
       from: number;
       to: number;
     }
+  | { type: 'projectFunded'; countryId: string; projectId: string; amount: number }
+  | { type: 'projectStarted'; countryId: string; projectId: string }
+  | { type: 'projectCompleted'; countryId: string; projectId: string }
+  | { type: 'bureaucracyAction'; countryId: string; direction: 'down' | 'up' }
+  | {
+      type: 'incident';
+      countryId: string;
+      incident: IncidentKind;
+      /** Bij taxError: gemiste inkomsten in euro. */
+      amount?: number;
+      projectId?: string;
+    }
+  | { type: 'brainDrain'; countryId: string; people: number }
   | { type: 'actionRejected'; action: Action; reason: RejectionReason };
 
 /** De begroting van één land over de doorgerekende dag. */
@@ -53,6 +82,8 @@ export interface BudgetReport {
   budget: Budget;
   /** Saldo over deze ene speldag (negatief is een tekort). */
   balanceToday: number;
+  /** Eenmalige verliezen deze dag (bijvoorbeeld een fout bij de belastingdienst). */
+  oneOffCosts: number;
   debtBefore: number;
   debtAfter: number;
 }
@@ -80,6 +111,18 @@ export interface SatisfactionReport {
   groups: Record<GroupId, GroupSatisfactionReport>;
 }
 
+export interface PoliticsReport {
+  countryId: string;
+  popularityBefore: number;
+  popularityAfter: number;
+  bureaucracyBefore: number;
+  bureaucracyAfter: number;
+  /** Politiek vermogen dat vandaag is besteed. */
+  capitalSpent: number;
+  /** Dagbudget voor de volgende dag. */
+  capitalNext: number;
+}
+
 export interface DayReport {
   /** De dag die is doorgerekend. */
   day: number;
@@ -87,4 +130,5 @@ export interface DayReport {
   economies: EconomyReport[];
   budgets: BudgetReport[];
   satisfaction: SatisfactionReport[];
+  politics: PoliticsReport[];
 }

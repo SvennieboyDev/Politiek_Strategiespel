@@ -20,6 +20,8 @@ import {
   SPENDING_GROWTH_EFFECT,
   TAX_GROWTH_EFFECT,
   TREND_GROWTH,
+  UNREST_MAX_GROWTH_EFFECT,
+  UNREST_THRESHOLD,
   UNEMPLOYMENT_MAX,
   UNEMPLOYMENT_MIN,
   UNEMPLOYMENT_REVERSION,
@@ -46,8 +48,12 @@ function total(causes: readonly Cause[]): number {
   return causes.reduce((sum, c) => sum + c.value, 0);
 }
 
-/** De groei per jaar die het huidige beleid oplevert, opgesplitst in oorzaken. */
-export function growthCauses(country: Country): Cause[] {
+/**
+ * De landelijke groei per jaar die het huidige beleid oplevert, opgesplitst in
+ * oorzaken. Regio's met opgeleverde projecten groeien daar bovenop harder.
+ * `extra` zijn oorzaken van vandaag, zoals een staking.
+ */
+export function growthCauses(country: Country, extra: readonly Cause[] = []): Cause[] {
   const { economy, policy } = country;
   const gdp = countryGdp(country);
   const causes: Cause[] = [{ kind: 'trend', value: TREND_GROWTH }];
@@ -71,7 +77,13 @@ export function growthCauses(country: Country): Cause[] {
   const excessDebt = Math.max(0, economy.debt / gdp - DEBT_THRESHOLD);
   if (excessDebt > 0) causes.push({ kind: 'debt', value: DEBT_GROWTH_EFFECT * excessDebt });
 
-  return causes;
+  const pop = country.politics.popularity;
+  if (pop < UNREST_THRESHOLD) {
+    const value = UNREST_MAX_GROWTH_EFFECT * ((UNREST_THRESHOLD - pop) / UNREST_THRESHOLD);
+    causes.push({ kind: 'unrest', value });
+  }
+
+  return [...causes, ...extra];
 }
 
 /**
@@ -79,26 +91,31 @@ export function growthCauses(country: Country): Cause[] {
  * `policyBefore` is het beleid van vóór de besluiten van vandaag; nodig om de
  * prijsschok van een btw- of accijnswijziging te bepalen.
  */
-export function updateEconomy(country: Country, policyBefore: Policy): EconomyReport {
+export function updateEconomy(
+  country: Country,
+  policyBefore: Policy,
+  extra: readonly Cause[] = [],
+): EconomyReport {
   const { economy } = country;
   const gdpBefore = countryGdp(country);
   const unemploymentBefore = countryUnemploymentRate(country);
   const inflationBefore = economy.inflation;
   const interestRateBefore = economy.interestRate;
 
-  // Groei: geldt voor alle regio's gelijk.
-  const causes = growthCauses(country);
-  const growthRate = total(causes);
-  const gap = growthRate - TREND_GROWTH;
-  const gdpFactor = (1 + growthRate) ** YEARS_PER_GAME_DAY;
+  // Groei: landelijk gelijk, plus de bonus van opgeleverde projecten per regio.
+  const causes = growthCauses(country, extra);
+  const nationalGrowth = total(causes);
 
   // Werkloosheid per regio: Okun plus langzaam terug naar het natuurlijke niveau.
   let weight = 0;
   let okunSum = 0;
   let reversionSum = 0;
+  let bonusSum = 0;
   for (const region of country.regions) {
     const e = region.economy;
-    const okun = -OKUN_COEFFICIENT * gap * YEARS_PER_GAME_DAY;
+    bonusSum += e.growthBonus * e.gdp;
+    const regionalGap = nationalGrowth + e.growthBonus - TREND_GROWTH;
+    const okun = -OKUN_COEFFICIENT * regionalGap * YEARS_PER_GAME_DAY;
     const reversion = UNEMPLOYMENT_REVERSION * (e.naturalUnemploymentRate - e.unemploymentRate);
     const w = labourForce(region);
     weight += w;
@@ -109,8 +126,12 @@ export function updateEconomy(country: Country, policyBefore: Policy): EconomyRe
       UNEMPLOYMENT_MIN,
       UNEMPLOYMENT_MAX,
     );
-    e.gdp *= gdpFactor;
+    e.gdp *= (1 + nationalGrowth + e.growthBonus) ** YEARS_PER_GAME_DAY;
   }
+  if (bonusSum > 0) causes.push({ kind: 'projects', value: bonusSum / gdpBefore });
+  const growthRate = total(causes);
+  const gap = growthRate - TREND_GROWTH;
+  const gdpFactor = countryGdp(country) / gdpBefore;
   const unemploymentCauses = nonZero([
     { kind: 'growthGap', value: weight > 0 ? okunSum / weight : 0 },
     { kind: 'reversion', value: weight > 0 ? reversionSum / weight : 0 },

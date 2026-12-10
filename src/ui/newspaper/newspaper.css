@@ -1,0 +1,90 @@
+.paper-backdrop {
+  position: fixed;
+  inset: 44px 0 0 0;
+  background: rgba(30, 40, 50, 0.35);
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 28px 12px;
+  overflow: auto;
+  z-index: 20;
+}
+.paper {
+  position: relative;
+  width: min(760px, 100%);
+  background: #f5f2ea;
+  color: #1a1a1a;
+  padding: 18px 28px 20px;
+  font-family: Georgia, 'Times New Roman', serif;
+  border: 1px solid #c9c3b4;
+}
+.masthead {
+  border-bottom: 3px double #1a1a1a;
+  margin-bottom: 14px;
+}
+.masthead h1 {
+  font-size: 44px;
+  text-align: center;
+  margin: 2px 0 6px;
+  letter-spacing: 0.02em;
+}
+.edition {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  border-bottom: 1px solid #1a1a1a;
+  padding-bottom: 3px;
+  text-transform: capitalize;
+}
+.lead h2 {
+  font-size: 30px;
+  line-height: 1.15;
+  margin: 0 0 6px;
+}
+.lead p {
+  margin: 0 0 12px;
+  font-size: 16px;
+}
+.columns {
+  columns: 2;
+  column-gap: 26px;
+  column-rule: 1px solid #c9c3b4;
+  border-top: 1px solid #1a1a1a;
+  padding-top: 10px;
+}
+.story {
+  break-inside: avoid;
+  margin-bottom: 12px;
+}
+.story h3 {
+  font-size: 17px;
+  margin: 0 0 3px;
+  line-height: 1.2;
+}
+.story p {
+  margin: 0;
+  font-size: 14px;
+}
+.figures {
+  display: flex;
+  justify-content: space-between;
+  border-top: 1px solid #1a1a1a;
+  margin-top: 8px;
+  padding-top: 6px;
+  font-size: 13px;
+}
+.paper-close {
+  position: absolute;
+  top: -28px;
+  right: -4px;
+  border: none;
+  background: none;
+  color: #fff;
+  font-size: 18px;
+  padding: 0 4px;
+  font-family: system-ui, sans-serif;
+}
+.paper-close:hover {
+  background: none;
+  opacity: 0.8;
+}

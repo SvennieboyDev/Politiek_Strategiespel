@@ -1,14 +1,30 @@
 // De simulatie: één pure functie. Geen React, geen DOM, geen Date.now() en geen
 // Math.random(). Dezelfde state met dezelfde acties geeft altijd dezelfde uitkomst.
 
+import { findProject } from '../data/projects';
 import type { Action } from './actions';
-import { countryGdp } from './aggregate';
-import { SPENDING_MAX_SHARE_OF_GDP, TAX_LIMITS, YEARS_PER_GAME_DAY } from './balance';
+import { applyAction } from './applyAction';
+import {
+  CRACKS_SATISFACTION,
+  PROJECT_DELAY_MONTHS,
+  SATISFACTION_MAX,
+  SATISFACTION_MIN,
+  SCANDAL_SATISFACTION,
+  STRIKE_GROWTH_EFFECT,
+  TAX_ERROR_SHARE,
+  YEARS_PER_GAME_DAY,
+} from './balance';
 import { computeBudget } from './budget';
 import { updateEconomy } from './economy';
-import type { BudgetReport, DayReport, ReportEvent } from './report';
+import { rollIncidents } from './incidents';
+import { updatePolitics } from './politics';
+import { updateProjects } from './projects';
+import type { BudgetReport, Cause, DayReport, IncidentKind, ReportEvent } from './report';
 import { updateSatisfaction } from './satisfaction';
-import type { Country, WorldState } from './types';
+import { GROUP_IDS, TAX_IDS } from './types';
+import type { Country, GroupId, WorldState } from './types';
+
+export { maxSpending } from './applyAction';
 
 export function simulateDay(
   world: WorldState,
@@ -18,74 +34,107 @@ export function simulateDay(
   const next: WorldState = structuredClone(world);
   const events: ReportEvent[] = [];
   const policiesBefore = next.countries.map((c) => structuredClone(c.policy));
+  const decisions = next.countries.map(() => 0);
+  const spent = next.countries.map(() => 0);
 
-  // Acties worden in volgorde verwerkt; bij dubbele acties wint de laatste.
+  // 1. Acties, in volgorde, betaald met politiek vermogen.
   for (const action of actions) {
-    events.push(applyAction(next, action));
+    const i = next.countries.findIndex((c) => c.id === action.countryId);
+    if (i < 0) {
+      events.push({ type: 'actionRejected', action, reason: 'unknownCountry' });
+      continue;
+    }
+    const { event, cost } = applyAction(next.countries[i]!, action);
+    events.push(event);
+    spent[i]! += cost;
+    if (event.type === 'taxChanged' || event.type === 'spendingChanged') decisions[i]! += 1;
   }
 
-  // Economie: groei, werkloosheid, inflatie en rente, met het nieuwe beleid.
-  const economies = next.countries.map((c, i) => updateEconomy(c, policiesBefore[i]!));
+  // 2. Toevallige gebeurtenissen van vandaag.
+  const incidents = next.countries.map((c) => rollIncidents(next, c));
 
-  // Begroting: het saldo van deze speldag verandert de staatsschuld.
-  const budgets = next.countries.map(settleBudget);
+  // 3. Economie, projecten en begroting.
+  const economies = next.countries.map((c, i) => {
+    const extra: Cause[] = incidents[i]!.includes('strike')
+      ? [{ kind: 'strike', value: STRIKE_GROWTH_EFFECT }]
+      : [];
+    return updateEconomy(c, policiesBefore[i]!, extra);
+  });
+  next.countries.forEach((c) => events.push(...updateProjects(c)));
+  const budgets = next.countries.map((c, i) => {
+    const oneOff = applyIncidents(c, incidents[i]!, events);
+    return settleBudget(c, oneOff);
+  });
 
-  // Tevredenheid: reageert op het beleid en de economie van vandaag.
-  const satisfaction = next.countries.map(updateSatisfaction);
+  // 4. Tevredenheid, met de klap van schandalen en dergelijke.
+  const satisfaction = next.countries.map((c, i) => {
+    const report = updateSatisfaction(c);
+    for (const incident of incidents[i]!) {
+      if (incident === 'scandal') shiftSatisfaction(c, GROUP_IDS, SCANDAL_SATISFACTION);
+      if (incident === 'cracks') shiftSatisfaction(c, ['poor', 'elderly'], CRACKS_SATISFACTION);
+    }
+    return report;
+  });
 
-  // Hier komen in volgende stappen populariteit, bureaucratie enzovoort.
+  // 5. Politiek: populariteit, bureaucratie en het vermogen voor morgen.
+  const politics = next.countries.map((c, i) => {
+    const r = updatePolitics(c, decisions[i]!, spent[i]!);
+    events.push(...r.events);
+    return r.report;
+  });
 
   next.day = world.day + 1;
   return {
     world: next,
-    report: { day: world.day, events, economies, budgets, satisfaction },
+    report: { day: world.day, events, economies, budgets, satisfaction, politics },
   };
 }
 
-/** Rekent de begroting van één speldag af. Wijzigt de staatsschuld van het land. */
-function settleBudget(country: Country): BudgetReport {
-  const budget = computeBudget(country);
-  const balanceToday = budget.balance * YEARS_PER_GAME_DAY;
-  const debtBefore = country.economy.debt;
-  country.economy.debt = debtBefore - balanceToday;
-  return { countryId: country.id, budget, balanceToday, debtBefore, debtAfter: country.economy.debt };
+/** Voert de incidenten uit (behalve tevredenheid) en geeft eenmalige kosten terug. */
+function applyIncidents(country: Country, incidents: IncidentKind[], events: ReportEvent[]): number {
+  let oneOff = 0;
+  for (const incident of incidents) {
+    if (incident === 'taxError') {
+      const budget = computeBudget(country);
+      const monthly = TAX_IDS.reduce((s, t) => s + budget.taxRevenue[t], 0) * YEARS_PER_GAME_DAY;
+      const amount = monthly * TAX_ERROR_SHARE;
+      oneOff += amount;
+      events.push({ type: 'incident', countryId: country.id, incident, amount });
+    } else if (incident === 'projectDelay') {
+      const project = country.projects.find((p) => p.status === 'building');
+      const info = project && findProject(project.id);
+      if (project && info) {
+        project.progress = Math.max(0.001, project.progress - PROJECT_DELAY_MONTHS / info.months);
+        events.push({ type: 'incident', countryId: country.id, incident, projectId: project.id });
+      }
+    } else {
+      events.push({ type: 'incident', countryId: country.id, incident });
+    }
+  }
+  return oneOff;
 }
 
-function applyAction(world: WorldState, action: Action): ReportEvent {
-  const country = world.countries.find((c) => c.id === action.countryId);
-  if (!country) return { type: 'actionRejected', action, reason: 'unknownCountry' };
-
-  switch (action.type) {
-    case 'setTaxRate': {
-      const { min, max } = TAX_LIMITS[action.tax];
-      if (!inRange(action.value, min, max)) {
-        return { type: 'actionRejected', action, reason: 'outOfRange' };
-      }
-      const from = country.policy.taxes[action.tax];
-      country.policy.taxes[action.tax] = action.value;
-      return { type: 'taxChanged', countryId: country.id, tax: action.tax, from, to: action.value };
-    }
-    case 'setSpending': {
-      if (!inRange(action.value, 0, maxSpending(country))) {
-        return { type: 'actionRejected', action, reason: 'outOfRange' };
-      }
-      const from = country.policy.spending[action.category];
-      country.policy.spending[action.category] = action.value;
-      return {
-        type: 'spendingChanged',
-        countryId: country.id,
-        category: action.category,
-        from,
-        to: action.value,
-      };
+function shiftSatisfaction(country: Country, groups: readonly GroupId[], points: number) {
+  for (const region of country.regions) {
+    for (const id of groups) {
+      const g = region.groups[id];
+      g.satisfaction = Math.min(SATISFACTION_MAX, Math.max(SATISFACTION_MIN, g.satisfaction + points));
     }
   }
 }
 
-export function maxSpending(country: Country): number {
-  return countryGdp(country) * SPENDING_MAX_SHARE_OF_GDP;
-}
-
-function inRange(value: number, min: number, max: number): boolean {
-  return Number.isFinite(value) && value >= min && value <= max;
+/** Rekent de begroting van één speldag af. Wijzigt de staatsschuld van het land. */
+function settleBudget(country: Country, oneOffCosts: number): BudgetReport {
+  const budget = computeBudget(country);
+  const balanceToday = budget.balance * YEARS_PER_GAME_DAY - oneOffCosts;
+  const debtBefore = country.economy.debt;
+  country.economy.debt = debtBefore - balanceToday;
+  return {
+    countryId: country.id,
+    budget,
+    balanceToday,
+    oneOffCosts,
+    debtBefore,
+    debtAfter: country.economy.debt,
+  };
 }

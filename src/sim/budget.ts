@@ -2,6 +2,7 @@
 // Puur: leest alleen uit het land.
 
 import { countryGdp } from './aggregate';
+import { projectSpending } from './projects';
 import { SPENDING_IDS, TAX_IDS } from './types';
 import type { Country, SpendingId, TaxId } from './types';
 
@@ -10,6 +11,8 @@ export interface Budget {
   otherRevenue: number;
   spending: Record<SpendingId, number>;
   otherSpending: number;
+  /** Grote projecten in aanbouw. */
+  projects: number;
   /** Rente op de staatsschuld. */
   interest: number;
   totalRevenue: number;
@@ -29,16 +32,18 @@ export function computeBudget(country: Country): Budget {
   }
   const spending = { ...policy.spending };
   const interest = economy.debt * economy.interestRate;
+  const projects = projectSpending(country);
 
   const totalRevenue = sum(TAX_IDS.map((t) => taxRevenue[t])) + economy.otherRevenue;
   const totalSpending =
-    sum(SPENDING_IDS.map((s) => spending[s])) + economy.otherSpending + interest;
+    sum(SPENDING_IDS.map((s) => spending[s])) + economy.otherSpending + projects + interest;
 
   return {
     taxRevenue,
     otherRevenue: economy.otherRevenue,
     spending,
     otherSpending: economy.otherSpending,
+    projects,
     interest,
     totalRevenue,
     totalSpending,

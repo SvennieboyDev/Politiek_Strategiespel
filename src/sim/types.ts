@@ -37,6 +37,8 @@ export interface RegionEconomy {
    * precies op de trend groeit. Bij de start gelijk aan de werkloosheid.
    */
   naturalUnemploymentRate: number;
+  /** Extra groei per jaar door opgeleverde projecten in deze regio. */
+  growthBonus: number;
 }
 
 /** Een regio: in Nederland een provincie. */
@@ -157,6 +159,27 @@ export interface GroupWishes {
   wishes: Wish[];
 }
 
+export interface Politics {
+  /** Populariteit van 0 tot 100: de gemiddelde tevredenheid van alle volwassenen. */
+  popularity: number;
+  /** Bureaucratie van 0 (chaos) tot 100 (verstard). Rond 50 is gezond. */
+  bureaucracy: number;
+  /** Politiek vermogen dat vandaag nog te besteden is. Vervalt aan het eind van de dag. */
+  capital: number;
+}
+
+export type ProjectStatus = 'saving' | 'building' | 'done';
+
+/** Een project waar het land aan begonnen is (sparen, bouwen of klaar). */
+export interface ProjectState {
+  id: string;
+  status: ProjectStatus;
+  /** Politiek vermogen dat al in de projectpot zit. */
+  saved: number;
+  /** Bouwvoortgang van 0 tot 1. */
+  progress: number;
+}
+
 export interface Country {
   id: string;
   name: string;
@@ -165,6 +188,8 @@ export interface Country {
   economy: NationalEconomy;
   policy: Policy;
   wishes: Record<GroupId, GroupWishes>;
+  politics: Politics;
+  projects: ProjectState[];
 }
 
 export interface WorldState {

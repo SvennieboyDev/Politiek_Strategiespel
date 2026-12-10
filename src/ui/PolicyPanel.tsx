@@ -5,6 +5,7 @@ import { NL_POLICY } from '../data/netherlandsPolicy';
 import { SPENDING_INFO, SPENDING_STEP, TAX_INFO } from '../data/policyLabels';
 import type { Action } from '../sim/actions';
 import { TAX_LIMITS } from '../sim/balance';
+import type { Budget } from '../sim/budget';
 import { maxSpending } from '../sim/simulateDay';
 import { SPENDING_IDS, TAX_IDS } from '../sim/types';
 import type { Country } from '../sim/types';
@@ -14,10 +15,12 @@ import { cell, left, table } from './styles';
 interface Props {
   country: Country;
   pending: readonly Action[];
+  /** Begroting met de klaargezette besluiten erin. */
+  draftBudget: Budget;
   onChange: (action: Action) => void;
 }
 
-export function PolicyPanel({ country, pending, onChange }: Props) {
+export function PolicyPanel({ country, pending, draftBudget, onChange }: Props) {
   const { policy } = country;
 
   const draftTax = (tax: (typeof TAX_IDS)[number]) =>
@@ -61,6 +64,7 @@ export function PolicyPanel({ country, pending, onChange }: Props) {
                   </Changed>
                 </td>
                 <td style={left}>{info.unit}</td>
+                <td style={cell}>{formatEuro(draftBudget.taxRevenue[tax])} per jaar</td>
               </tr>
             );
           })}

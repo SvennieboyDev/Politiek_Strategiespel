@@ -3,18 +3,22 @@
 import { useState } from 'react';
 import { createInitialWorld } from '../data/initialWorld';
 import type { Action } from '../sim/actions';
+import { computeBudget } from '../sim/budget';
 import type { DayReport } from '../sim/report';
 import { simulateDay } from '../sim/simulateDay';
+import { BudgetSummary } from './BudgetSummary';
 import { OverviewTables } from './OverviewTables';
 import { PolicyPanel } from './PolicyPanel';
 import { ReportView } from './ReportView';
-import { upsertAction } from './pendingActions';
+import { previewCountry, upsertAction } from './pendingActions';
 
 export function App() {
   const [world, setWorld] = useState(() => createInitialWorld(1));
   const [pending, setPending] = useState<Action[]>([]);
   const [report, setReport] = useState<DayReport | null>(null);
   const country = world.countries[0]!;
+  const currentBudget = computeBudget(country);
+  const draftBudget = computeBudget(previewCountry(country, pending));
 
   function nextDay() {
     const result = simulateDay(world, pending);
@@ -39,11 +43,18 @@ export function App() {
         )}
       </p>
 
-      {report && <ReportView report={report} />}
+      {report && <ReportView report={report} countryId={country.id} />}
+
+      <BudgetSummary
+        country={country}
+        current={currentBudget}
+        draft={pending.length > 0 ? draftBudget : undefined}
+      />
 
       <PolicyPanel
         country={country}
         pending={pending}
+        draftBudget={draftBudget}
         onChange={(action) => setPending((p) => upsertAction(p, action, country.policy))}
       />
 

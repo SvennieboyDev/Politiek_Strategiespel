@@ -53,6 +53,17 @@ export interface NationalEconomy {
   inflation: number;
   /** Staatsschuld in euro. */
   debt: number;
+  /** Gemiddelde rente op de staatsschuld per jaar (0,015 = 1,5%). */
+  interestRate: number;
+  /**
+   * Grondslag per belasting als fractie van het bbp. Opbrengst per jaar =
+   * tarief × grondslag × bbp. Zo groeit de opbrengst mee met de economie.
+   */
+  taxBaseShares: Record<TaxId, number>;
+  /** Vaste inkomsten buiten de schuifregelaars, in euro per jaar. */
+  otherRevenue: number;
+  /** Vaste uitgaven buiten de schuifregelaars, in euro per jaar. */
+  otherSpending: number;
 }
 
 /** De belastingen die de speler met een schuifregelaar instelt. */

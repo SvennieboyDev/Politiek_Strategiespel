@@ -2,6 +2,9 @@
 
 import type { GroupId, TaxId } from './types';
 
+/** Hoeveel jaar er in het land verstrijkt per speldag: 1 speldag = 1 maand. */
+export const YEARS_PER_GAME_DAY = 1 / 12;
+
 /** Tevredenheid van elke groep bij de start van het spel (schaal 0-100). */
 export const START_SATISFACTION: Record<GroupId, number> = {
   poor: 45,

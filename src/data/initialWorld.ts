@@ -2,9 +2,10 @@
 
 import { START_SATISFACTION } from '../sim/balance';
 import { seedToState } from '../sim/random';
-import { GROUP_IDS } from '../sim/types';
-import type { Country, GroupId, Groups, Region, WorldState } from '../sim/types';
+import { GROUP_IDS, TAX_IDS } from '../sim/types';
+import type { Country, GroupId, Groups, Policy, Region, TaxId, WorldState } from '../sim/types';
 import { NL_NATIONAL, NL_PROVINCES } from './netherlands';
+import { NL_BUDGET, NL_TAX_REVENUE } from './netherlandsBudget';
 import { NL_POLICY } from './netherlandsPolicy';
 import type { ProvinceData } from './netherlands';
 
@@ -57,13 +58,39 @@ export function createRegion(data: ProvinceData): Region {
   };
 }
 
+/**
+ * IJkt de grondslag per belasting: bij de starttarieven en het startbbp levert
+ * elke belasting precies de opbrengst uit de startdata op.
+ */
+export function calibrateTaxBaseShares(
+  revenue: Record<TaxId, number>,
+  policy: Policy,
+  gdp: number,
+): Record<TaxId, number> {
+  const shares = {} as Record<TaxId, number>;
+  for (const tax of TAX_IDS) {
+    shares[tax] = revenue[tax] / (policy.taxes[tax] * gdp);
+  }
+  return shares;
+}
+
 export function createNetherlands(): Country {
+  const regions = NL_PROVINCES.map(createRegion);
+  const policy = structuredClone(NL_POLICY);
+  const gdp = regions.reduce((sum, r) => sum + r.economy.gdp, 0);
   return {
     id: 'nl',
     name: 'Nederland',
-    regions: NL_PROVINCES.map(createRegion),
-    economy: { inflation: NL_NATIONAL.inflation, debt: NL_NATIONAL.debt },
-    policy: structuredClone(NL_POLICY),
+    regions,
+    economy: {
+      inflation: NL_NATIONAL.inflation,
+      debt: NL_NATIONAL.debt,
+      interestRate: NL_BUDGET.interestRate,
+      taxBaseShares: calibrateTaxBaseShares(NL_TAX_REVENUE, policy, gdp),
+      otherRevenue: NL_BUDGET.otherRevenue,
+      otherSpending: NL_BUDGET.otherSpending,
+    },
+    policy,
   };
 }
 

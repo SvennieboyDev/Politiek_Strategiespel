@@ -13,7 +13,8 @@ describe('simulateDay', () => {
   it('gaat een dag verder en rapporteert de doorgerekende dag', () => {
     const result = simulateDay(world, []);
     expect(result.world.day).toBe(2);
-    expect(result.report).toEqual({ day: 1, events: [] });
+    expect(result.report.day).toBe(1);
+    expect(result.report.events).toEqual([]);
   });
 
   it('wijzigt de invoer nooit', () => {
@@ -66,7 +67,7 @@ describe('simulateDay', () => {
     const action: Action = { type: 'setTaxRate', countryId: 'xx', tax: 'vat', value: 0.2 };
     const { world: next, report } = simulateDay(world, [action]);
     expect(report.events).toEqual([{ type: 'actionRejected', action, reason: 'unknownCountry' }]);
-    expect(next.countries).toEqual(world.countries);
+    expect(next.countries[0]!.policy).toEqual(nl().policy);
   });
 
   it('weigert waarden buiten het toegestane bereik', () => {

@@ -2,7 +2,7 @@
 // één actie; zet de speler hem terug op de huidige waarde, dan verdwijnt die.
 
 import type { Action } from '../sim/actions';
-import type { Policy } from '../sim/types';
+import type { Country, Policy } from '../sim/types';
 
 function sameControl(a: Action, b: Action): boolean {
   if (a.countryId !== b.countryId) return false;
@@ -21,4 +21,18 @@ function currentValue(action: Action, policy: Policy): number {
 export function upsertAction(pending: readonly Action[], action: Action, policy: Policy): Action[] {
   const rest = pending.filter((a) => !sameControl(a, action));
   return currentValue(action, policy) === action.value ? rest : [...rest, action];
+}
+
+/**
+ * Een kopie van het land met de klaargezette besluiten erin, alleen om vooraf
+ * te laten zien wat ze doen. De echte state verandert pas in simulateDay.
+ */
+export function previewCountry(country: Country, pending: readonly Action[]): Country {
+  const policy = structuredClone(country.policy);
+  for (const a of pending) {
+    if (a.countryId !== country.id) continue;
+    if (a.type === 'setTaxRate') policy.taxes[a.tax] = a.value;
+    else policy.spending[a.category] = a.value;
+  }
+  return { ...country, policy };
 }

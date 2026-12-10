@@ -25,7 +25,7 @@ export function formatEuro(value: number): string {
   return `€ ${integer.format(value)}`;
 }
 
-/** Bedrag met teken: "+€ 1,2 mld" of "-€ 0,3 mld". */
+/** Bedrag met teken: "+€ 1,2 mld" of "-€ 300 mln". */
 export function formatEuroChange(value: number): string {
   if (value === 0) return formatEuro(0);
   return `${value > 0 ? '+' : '-'}${formatEuro(Math.abs(value))}`;

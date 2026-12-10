@@ -5,6 +5,7 @@ import { seedToState } from '../sim/random';
 import { GROUP_IDS } from '../sim/types';
 import type { Country, GroupId, Groups, Region, WorldState } from '../sim/types';
 import { NL_NATIONAL, NL_PROVINCES } from './netherlands';
+import { NL_POLICY } from './netherlandsPolicy';
 import type { ProvinceData } from './netherlands';
 
 /**
@@ -62,6 +63,7 @@ export function createNetherlands(): Country {
     name: 'Nederland',
     regions: NL_PROVINCES.map(createRegion),
     economy: { inflation: NL_NATIONAL.inflation, debt: NL_NATIONAL.debt },
+    policy: structuredClone(NL_POLICY),
   };
 }
 

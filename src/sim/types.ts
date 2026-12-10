@@ -55,12 +55,61 @@ export interface NationalEconomy {
   debt: number;
 }
 
+/** De belastingen die de speler met een schuifregelaar instelt. */
+export type TaxId =
+  | 'income' // inkomstenbelasting (incl. premies volksverzekeringen), fractie van inkomen
+  | 'socialPremiums' // sociale premies werkgevers (WW, WIA, Zvw), fractie van de loonsom
+  | 'corporate' // winstbelasting (vennootschapsbelasting), fractie van de winst
+  | 'vat' // btw, fractie van de consumptie
+  | 'wealth' // vermogensbelasting, effectieve fractie van het vermogen per jaar
+  | 'excise' // accijnzen (brandstof, tabak, alcohol), niveau t.o.v. de start (1 = 100%)
+  | 'inheritance'; // erfbelasting, fractie van de erfenis
+
+export const TAX_IDS: readonly TaxId[] = [
+  'income',
+  'socialPremiums',
+  'corporate',
+  'vat',
+  'wealth',
+  'excise',
+  'inheritance',
+];
+
+/** De uitgavenposten die de speler met een schuifregelaar instelt (euro per jaar). */
+export type SpendingId =
+  | 'benefits' // uitkeringen (bijstand, WW, arbeidsongeschiktheid, toeslagen)
+  | 'statePension' // AOW
+  | 'studentFinance' // studiefinanciering
+  | 'healthcare' // zorg
+  | 'education' // onderwijs
+  | 'infrastructure' // infrastructuur
+  | 'police' // politie
+  | 'civilServiceWages'; // salarissen van rijksambtenaren
+
+export const SPENDING_IDS: readonly SpendingId[] = [
+  'benefits',
+  'statePension',
+  'studentFinance',
+  'healthcare',
+  'education',
+  'infrastructure',
+  'police',
+  'civilServiceWages',
+];
+
+export interface Policy {
+  taxes: Record<TaxId, number>;
+  /** Uitgaven in euro per jaar. */
+  spending: Record<SpendingId, number>;
+}
+
 export interface Country {
   id: string;
   name: string;
   /** Regio's in vaste volgorde. Landcijfers zijn optellingen hiervan. */
   regions: Region[];
   economy: NationalEconomy;
+  policy: Policy;
 }
 
 export interface WorldState {

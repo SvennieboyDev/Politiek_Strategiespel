@@ -8,8 +8,9 @@ import type { DayReport } from '../sim/report';
 import { simulateDay } from '../sim/simulateDay';
 import { BudgetSummary } from './BudgetSummary';
 import { EconomyView } from './EconomyView';
-import { OverviewTables } from './OverviewTables';
+import { GroupsView } from './GroupsView';
 import { PolicyPanel } from './PolicyPanel';
+import { ProvinceTable } from './ProvinceTable';
 import { ReportView } from './ReportView';
 import { previewCountry, upsertAction } from './pendingActions';
 
@@ -54,6 +55,12 @@ export function App() {
         budget={report?.budgets.find((b) => b.countryId === country.id)}
       />
 
+      <GroupsView
+        country={country}
+        preview={pending.length > 0 ? preview : undefined}
+        report={report?.satisfaction.find((s) => s.countryId === country.id)}
+      />
+
       <BudgetSummary
         country={country}
         current={currentBudget}
@@ -67,7 +74,7 @@ export function App() {
         onChange={(action) => setPending((p) => upsertAction(p, action, country.policy))}
       />
 
-      <OverviewTables country={country} />
+      <ProvinceTable country={country} />
     </main>
   );
 }

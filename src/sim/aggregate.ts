@@ -45,6 +45,11 @@ export function countryGroupSatisfaction(country: Country, group: GroupId): numb
   );
 }
 
+/** Gemiddelde tevredenheid van de volwassenen in een regio. */
+export function regionSatisfaction(region: Region): number {
+  return weightedAverage(GROUP_IDS.map((id) => [region.groups[id].satisfaction, region.groups[id].size]));
+}
+
 function sum(values: number[]): number {
   return values.reduce((a, b) => a + b, 0);
 }

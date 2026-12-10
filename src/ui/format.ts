@@ -40,3 +40,12 @@ export function formatSignedPercent(fraction: number, decimals = 2): string {
   }).format(fraction * 100);
   return `${text}%`;
 }
+
+/** Punten met teken en één decimaal: 3,24 → "+3,2". */
+export function formatSignedPoints(value: number): string {
+  return new Intl.NumberFormat('nl-NL', {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+    signDisplay: 'exceptZero',
+  }).format(value);
+}

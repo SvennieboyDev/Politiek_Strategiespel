@@ -1,7 +1,7 @@
 // Tekst bij een oorzaak van een economische verandering.
 
 import { SPENDING_INFO, TAX_INFO } from '../data/policyLabels';
-import type { Cause } from '../sim/report';
+import type { Cause, SatisfactionCause } from '../sim/report';
 
 export type CauseContext = 'growth' | 'unemployment' | 'inflation';
 
@@ -29,5 +29,23 @@ export function causeLabel(cause: Cause, context: CauseContext): string {
       return `Btw-${up ? 'verhoging' : 'verlaging'}`;
     case 'exciseChange':
       return `Accijns${up ? 'verhoging' : 'verlaging'}`;
+  }
+}
+
+/** Tekst bij een wens die de tevredenheid beïnvloedt, op basis van de afwijking. */
+export function satisfactionCauseLabel(cause: SatisfactionCause): string {
+  const up = cause.deviation > 0;
+  const f = cause.factor;
+  switch (f.kind) {
+    case 'tax':
+      return `${TAX_INFO[f.tax].name} ${up ? 'hoger' : 'lager'}`;
+    case 'spending':
+      return `${up ? 'Meer' : 'Minder'} ${SPENDING_INFO[f.category].name.toLowerCase()}`;
+    case 'inflation':
+      return `Inflatie ${up ? 'boven' : 'onder'} 2%`;
+    case 'unemployment':
+      return `Werkloosheid ${up ? 'hoger' : 'lager'} dan normaal`;
+    case 'growth':
+      return `Groei ${up ? 'boven' : 'onder'} de trend`;
   }
 }

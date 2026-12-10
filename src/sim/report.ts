@@ -3,7 +3,7 @@
 
 import type { Action } from './actions';
 import type { Budget } from './budget';
-import type { SpendingId, TaxId } from './types';
+import type { GroupId, SpendingId, TaxId, WishFactor } from './types';
 
 /** Een oorzaak van een verandering, met de bijdrage (fractie per jaar). */
 export type Cause =
@@ -57,10 +57,34 @@ export interface BudgetReport {
   debtAfter: number;
 }
 
+/** Bijdrage van één wens aan de doeltevredenheid van een groep. */
+export interface SatisfactionCause {
+  factor: WishFactor;
+  /** Afwijking van normaal (eenheid: zie WishFactor). */
+  deviation: number;
+  /** Bijdrage in tevredenheidspunten. */
+  value: number;
+}
+
+export interface GroupSatisfactionReport {
+  before: number;
+  after: number;
+  /** Waar de tevredenheid naartoe beweegt. */
+  target: number;
+  causes: SatisfactionCause[];
+}
+
+/** Landelijke tevredenheid per groep (gewogen gemiddelde over de regio's). */
+export interface SatisfactionReport {
+  countryId: string;
+  groups: Record<GroupId, GroupSatisfactionReport>;
+}
+
 export interface DayReport {
   /** De dag die is doorgerekend. */
   day: number;
   events: ReportEvent[];
   economies: EconomyReport[];
   budgets: BudgetReport[];
+  satisfaction: SatisfactionReport[];
 }

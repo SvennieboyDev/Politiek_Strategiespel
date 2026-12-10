@@ -130,6 +130,33 @@ export interface Policy {
   spending: Record<SpendingId, number>;
 }
 
+/** Waar een wens van een groep over gaat. */
+export type WishFactor =
+  | { kind: 'tax'; tax: TaxId } // afwijking in procentpunten van het startbeleid
+  | { kind: 'spending'; category: SpendingId } // afwijking in % t.o.v. het startbeleid (als deel van het bbp)
+  | { kind: 'inflation' } // procentpunten boven het inflatiedoel
+  | { kind: 'unemployment' } // procentpunten boven de normale werkloosheid van de provincie
+  | { kind: 'growth' }; // procentpunten groei boven de trend
+
+export interface Wish {
+  factor: WishFactor;
+  /**
+   * Tevredenheidspunten per eenheid afwijking (zie WishFactor). Positief: de groep
+   * wil er meer van. Negatief: de groep wil er minder van.
+   */
+  weight: number;
+}
+
+/**
+ * Wat een groep wil. Dit staat in de state, zodat wensen tijdens het spel kunnen
+ * veranderen en er nieuwe wensen bij kunnen komen.
+ */
+export interface GroupWishes {
+  /** Tevredenheid als alles normaal is (schaal 0-100). */
+  base: number;
+  wishes: Wish[];
+}
+
 export interface Country {
   id: string;
   name: string;
@@ -137,6 +164,7 @@ export interface Country {
   regions: Region[];
   economy: NationalEconomy;
   policy: Policy;
+  wishes: Record<GroupId, GroupWishes>;
 }
 
 export interface WorldState {

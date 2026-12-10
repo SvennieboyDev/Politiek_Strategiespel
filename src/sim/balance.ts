@@ -1,6 +1,6 @@
 // Alle spelgetallen op één plek, zodat het balanceren makkelijk is.
 
-import type { GroupId, SpendingId, TaxId } from './types';
+import type { GroupId, GroupWishes, SpendingId, TaxId, Wish, WishFactor } from './types';
 
 /** Hoeveel jaar er in het land verstrijkt per speldag: 1 speldag = 1 maand. */
 export const YEARS_PER_GAME_DAY = 1 / 12;
@@ -16,6 +16,100 @@ export const START_SATISFACTION: Record<GroupId, number> = {
 
 export const SATISFACTION_MIN = 0;
 export const SATISFACTION_MAX = 100;
+
+/** Deel van het verschil met de doeltevredenheid dat per speldag wordt ingelopen. */
+export const SATISFACTION_ADJUSTMENT = 0.15;
+
+/** Eén wens kan de doeltevredenheid hooguit zoveel punten veranderen (afvlakkend). */
+export const MAX_SATISFACTION_EFFECT_PER_WISH = 20;
+
+const tax = (t: TaxId, weight: number): Wish => ({ factor: { kind: 'tax', tax: t }, weight });
+const spend = (category: SpendingId, weight: number): Wish => ({
+  factor: { kind: 'spending', category },
+  weight,
+});
+const econ = (kind: Exclude<WishFactor['kind'], 'tax' | 'spending'>, weight: number): Wish => ({
+  factor: { kind },
+  weight,
+});
+
+/**
+ * Wensen van de groepen bij de start. Gewichten in tevredenheidspunten per eenheid
+ * afwijking (zie WishFactor in types.ts). Voorbeelden:
+ * - tax('vat', -1.5): btw 1 procentpunt hoger kost 1,5 punt.
+ * - spend('benefits', 0.6): 10% hogere uitkeringen levert 6 punten op.
+ * - econ('inflation', -3): 1 procentpunt inflatie boven 2% kost 3 punten.
+ */
+export const START_WISHES: Record<GroupId, GroupWishes> = {
+  poor: {
+    base: START_SATISFACTION.poor,
+    wishes: [
+      spend('benefits', 0.6),
+      spend('healthcare', 0.2),
+      tax('vat', -1.5),
+      tax('excise', -0.1),
+      econ('inflation', -3),
+      econ('unemployment', -3),
+      econ('growth', 0.5),
+    ],
+  },
+  middle: {
+    base: START_SATISFACTION.middle,
+    wishes: [
+      tax('income', -1.5),
+      tax('vat', -1),
+      tax('excise', -0.05),
+      spend('healthcare', 0.2),
+      spend('education', 0.15),
+      spend('infrastructure', 0.1),
+      spend('police', 0.05),
+      econ('inflation', -2),
+      econ('unemployment', -3),
+      econ('growth', 1),
+    ],
+  },
+  entrepreneurs: {
+    base: START_SATISFACTION.entrepreneurs,
+    wishes: [
+      tax('corporate', -1.5),
+      tax('wealth', -8),
+      tax('socialPremiums', -1),
+      tax('inheritance', -0.3),
+      tax('income', -0.5),
+      spend('infrastructure', 0.15),
+      spend('police', 0.05),
+      econ('inflation', -1),
+      econ('unemployment', -1),
+      econ('growth', 3),
+    ],
+  },
+  elderly: {
+    base: START_SATISFACTION.elderly,
+    wishes: [
+      spend('statePension', 0.6),
+      spend('healthcare', 0.3),
+      spend('police', 0.05),
+      tax('inheritance', -0.3),
+      tax('wealth', -3),
+      tax('income', -0.5),
+      tax('vat', -0.5),
+      econ('inflation', -3),
+      econ('unemployment', -0.5),
+    ],
+  },
+  students: {
+    base: START_SATISFACTION.students,
+    wishes: [
+      spend('studentFinance', 0.6),
+      spend('education', 0.2),
+      tax('vat', -0.5),
+      tax('excise', -0.05),
+      econ('inflation', -1.5),
+      econ('unemployment', -2),
+      econ('growth', 0.5),
+    ],
+  },
+};
 
 /** Toegestaan bereik per belasting (zie TaxId voor de betekenis van de waarde). */
 export const TAX_LIMITS: Record<TaxId, { min: number; max: number }> = {

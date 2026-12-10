@@ -7,6 +7,7 @@ import { SPENDING_MAX_SHARE_OF_GDP, TAX_LIMITS, YEARS_PER_GAME_DAY } from './bal
 import { computeBudget } from './budget';
 import { updateEconomy } from './economy';
 import type { BudgetReport, DayReport, ReportEvent } from './report';
+import { updateSatisfaction } from './satisfaction';
 import type { Country, WorldState } from './types';
 
 export function simulateDay(
@@ -29,10 +30,16 @@ export function simulateDay(
   // Begroting: het saldo van deze speldag verandert de staatsschuld.
   const budgets = next.countries.map(settleBudget);
 
-  // Hier komen in volgende stappen tevredenheid, populariteit enzovoort.
+  // Tevredenheid: reageert op het beleid en de economie van vandaag.
+  const satisfaction = next.countries.map(updateSatisfaction);
+
+  // Hier komen in volgende stappen populariteit, bureaucratie enzovoort.
 
   next.day = world.day + 1;
-  return { world: next, report: { day: world.day, events, economies, budgets } };
+  return {
+    world: next,
+    report: { day: world.day, events, economies, budgets, satisfaction },
+  };
 }
 
 /** Rekent de begroting van één speldag af. Wijzigt de staatsschuld van het land. */

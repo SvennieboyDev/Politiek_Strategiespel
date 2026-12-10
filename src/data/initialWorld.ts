@@ -1,6 +1,6 @@
 // Bouwt de beginstate van het spel uit de startdata.
 
-import { START_SATISFACTION, TREND_GROWTH } from '../sim/balance';
+import { START_SATISFACTION, START_WISHES, TREND_GROWTH } from '../sim/balance';
 import { seedToState } from '../sim/random';
 import { GROUP_IDS, SPENDING_IDS, TAX_IDS } from '../sim/types';
 import type {
@@ -115,6 +115,7 @@ export function createNetherlands(): Country {
       },
     },
     policy,
+    wishes: structuredClone(START_WISHES),
   };
 }
 

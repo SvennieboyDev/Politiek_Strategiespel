@@ -5,6 +5,7 @@ import {
   formatInteger,
   formatPercent,
   formatSignedPercent,
+  formatSignedPoints,
 } from './format';
 
 describe('Nederlandse notatie', () => {
@@ -20,5 +21,7 @@ describe('Nederlandse notatie', () => {
     expect(formatSignedPercent(0.0004)).toBe('+0,04%');
     expect(formatSignedPercent(-0.015, 1)).toBe('-1,5%');
     expect(formatSignedPercent(0)).toBe('0,00%');
+    expect(formatSignedPoints(3.24)).toBe('+3,2');
+    expect(formatSignedPoints(-0.06)).toBe('-0,1');
   });
 });

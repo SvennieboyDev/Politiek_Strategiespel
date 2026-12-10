@@ -1,6 +1,6 @@
 // Alle spelgetallen op één plek, zodat het balanceren makkelijk is.
 
-import type { GroupId, GroupWishes, SpendingId, TaxId, Wish, WishFactor } from './types';
+import type { GroupId, GroupWishes, SpendingId, TaxId, Wish } from './types';
 
 /** Hoeveel jaar er in het land verstrijkt per speldag: 1 speldag = 1 maand. */
 export const YEARS_PER_GAME_DAY = 1 / 12;
@@ -28,7 +28,7 @@ const spend = (category: SpendingId, weight: number): Wish => ({
   factor: { kind: 'spending', category },
   weight,
 });
-const econ = (kind: Exclude<WishFactor['kind'], 'tax' | 'spending'>, weight: number): Wish => ({
+const econ = (kind: 'inflation' | 'unemployment' | 'growth', weight: number): Wish => ({
   factor: { kind },
   weight,
 });
@@ -169,7 +169,10 @@ export const SPENDING_GROWTH_EFFECT: Record<SpendingId, number> = {
  */
 export const MAX_GROWTH_EFFECT_PER_LEVER = 0.01;
 
-/** Boven deze staatsschuld (fractie van het bbp) remt de schuld de groei... */
+/**
+ * Boven deze staatsschuld (fractie van het bbp), of boven de schuld bij de start
+ * als die hoger was, remt de schuld de groei...
+ */
 export const DEBT_THRESHOLD = 0.6;
 /** ...met zoveel groei per eenheid schuld boven de drempel (10%-punt: -0,2%-punt). */
 export const DEBT_GROWTH_EFFECT = -0.02;
@@ -257,3 +260,61 @@ export const TAX_ERROR_SHARE = 0.03; // deel van een maand belastinginkomsten
 export const SCANDAL_SATISFACTION = -3;
 export const CRACKS_SATISFACTION = -3; // armen en ouderen
 export const PROJECT_DELAY_MONTHS = 2;
+
+// ---------------------------------------------------------------------------
+// Wetten, steden, groepen, diplomatie en migratie.
+// ---------------------------------------------------------------------------
+
+/** Kosten van een wet: elke stap verder van de publieke opinie maakt hem zoveel duurder. */
+export const LAW_OPINION_COST = 0.8;
+export const LAW_OPINION_COST_MIN = 0.4;
+export const LAW_OPINION_COST_MAX = 3;
+/** Deel van het verschil tussen opinie en wet dat per speldag verdwijnt (gewenning). */
+export const LAW_OPINION_DRIFT = 0.02;
+
+/** Steden groeien zoveel per jaar als de regio op de trend groeit (verstedelijking)... */
+export const CITY_BASE_GROWTH = 0.005;
+/** ...plus zoveel keer de extra groei van de regio boven de trend. */
+export const CITY_GROWTH_FACTOR = 1.5;
+/** Steden samen kunnen niet meer dan dit deel van de regio bevatten. */
+export const CITY_MAX_SHARE = 0.9;
+
+/** Deel van het verschil met de doelverdeling van groepen dat per speldag wordt ingelopen. */
+export const MOBILITY_RATE = 0.03;
+
+/** Kosten van een poging de relatie met een land te verbeteren. */
+export const RELATIONS_ACTION_COST = 10;
+/** Zoveel punten gaat de relatie omhoog: hoe zij over ons denken, en wij over hen. */
+export const RELATIONS_IMPROVE_THEM = 6;
+export const RELATIONS_IMPROVE_US = 3;
+/** Kosten van sancties instellen of opheffen. */
+export const SANCTIONS_COST = 20;
+/** Zoveel punten zakt de relatie bij sancties (en stijgt die weer bij opheffen). */
+export const SANCTIONS_RELATIONS = -30;
+export const SANCTIONS_LIFTED_RELATIONS = 15;
+/** Groeiverlies per jaar als een land door (vrijwel) iedereen wordt gesanctioneerd. */
+export const SANCTION_TARGET_EFFECT = -0.04;
+/** Groeiverlies per jaar voor wie een even groot land sanctioneert. */
+export const SANCTION_ACTOR_EFFECT = -0.004;
+/** Deel van het verschil met de normale relatie dat per speldag verdwijnt. */
+export const RELATIONS_DRIFT = 0.02;
+/** Basisrelatie en de extra's voor EU, NAVO en buren (hoofdsteden < 1000 km). */
+export const RELATIONS_BASE = 10;
+export const RELATIONS_EU = 25;
+export const RELATIONS_NATO = 10;
+export const RELATIONS_NEIGHBOUR = 10;
+export const RELATIONS_HOSTILE = -50;
+
+/** Migratie per speldag: deel van de volwassenen per punt aantrekkelijkheidsverschil. */
+export const MIGRATION_RATE = 0.0004;
+/** Onder dit verschil in aantrekkelijkheid (0-1) verhuist er niemand. */
+export const MIGRATION_THRESHOLD = 0.05;
+/** Hooguit dit deel van de volwassenen vertrekt per speldag... */
+export const MIGRATION_MAX_SHARE = 0.002;
+/** ...en een land neemt per speldag hooguit dit deel van zijn volwassenen op. */
+export const MIGRATION_MAX_INFLOW = 0.0008;
+/** Boven deze afstand (km) tussen hoofdsteden is er geen migratie meer. */
+export const MIGRATION_MAX_DISTANCE = 2500;
+/** Factoren per optie van de wet Grenzen (vertrek) en Immigratie (aankomst). */
+export const BORDER_FACTOR = [1, 0.6, 0.15];
+export const IMMIGRATION_FACTOR = [0.3, 0.7, 1];

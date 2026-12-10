@@ -2,15 +2,20 @@
 
 import { countryUnemploymentRate } from '../../sim/aggregate';
 import type { DayReport } from '../../sim/report';
-import type { Country } from '../../sim/types';
+import type { Country, WorldState } from '../../sim/types';
 import { formatMonth } from '../calendar';
 import { formatInteger, formatPercent } from '../format';
 import { headlines } from './headlines';
 import './newspaper.css';
 
-export function Newspaper(props: { report: DayReport; country: Country; onClose: () => void }) {
+export function Newspaper(props: {
+  report: DayReport;
+  world: WorldState;
+  country: Country;
+  onClose: () => void;
+}) {
   const { report, country } = props;
-  const [lead, ...rest] = headlines(report, country.id);
+  const [lead, ...rest] = headlines(report, country.id, props.world);
   const day = report.day + 1;
 
   return (

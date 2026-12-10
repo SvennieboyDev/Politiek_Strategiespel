@@ -10,6 +10,8 @@ import {
   OPINION_COST_FACTOR,
   OPINION_COST_MAX,
   OPINION_COST_MIN,
+  RELATIONS_ACTION_COST,
+  SANCTIONS_COST,
   SPENDING_CHANGE_COST,
   TAX_CHANGE_COST,
 } from './balance';
@@ -17,6 +19,8 @@ import { countrySatisfactionTarget } from './satisfaction';
 import { GROUP_IDS } from './types';
 import type { Country } from './types';
 import { countryGroupSize } from './aggregate';
+import { LAWS } from '../data/laws';
+import { lawOpinionFactor } from './laws';
 
 /** Dagbudget aan politiek vermogen bij een bepaalde populariteit. */
 export function capitalBudget(popularity: number): number {
@@ -74,5 +78,18 @@ export function actionCost(country: Country, action: Action): number {
       return Math.max(0, Math.round(action.amount));
     case 'changeBureaucracy':
       return BUREAUCRACY_ACTION[action.direction].cost;
+    case 'setLaw': {
+      const steps = Math.abs(action.value - country.laws[action.law]);
+      const cost =
+        LAWS[action.law].cost *
+        steps *
+        lawOpinionFactor(country, action.law, action.value) *
+        bureaucracyCostFactor(country.politics.bureaucracy);
+      return Math.max(1, Math.ceil(cost));
+    }
+    case 'improveRelations':
+      return Math.ceil(RELATIONS_ACTION_COST * bureaucracyCostFactor(country.politics.bureaucracy));
+    case 'setSanctions':
+      return SANCTIONS_COST;
   }
 }

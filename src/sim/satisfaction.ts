@@ -12,6 +12,7 @@ import {
   TREND_GROWTH,
 } from './balance';
 import { softCap } from './economy';
+import { lawSatisfactionCauses } from './laws';
 import type { GroupSatisfactionReport, SatisfactionCause, SatisfactionReport } from './report';
 import { GROUP_IDS } from './types';
 import type { Country, GroupId, Region, WishFactor } from './types';
@@ -35,6 +36,8 @@ export function wishDeviation(factor: WishFactor, country: Country, region: Regi
       return (region.economy.unemploymentRate - region.economy.naturalUnemploymentRate) * 100;
     case 'growth':
       return (economy.growthRate - TREND_GROWTH) * 100;
+    case 'law':
+      return country.laws[factor.law] - economy.reference.laws[factor.law];
   }
 }
 
@@ -50,8 +53,9 @@ export function satisfactionTarget(
     const value = softCap(wish.weight * deviation, MAX_SATISFACTION_EFFECT_PER_WISH);
     return { factor: wish.factor, deviation, value };
   });
-  const raw = base + causes.reduce((s, c) => s + c.value, 0);
-  return { target: clamp(raw), causes };
+  const laws = lawSatisfactionCauses(country, group);
+  const raw = base + [...causes, ...laws].reduce((s, c) => s + c.value, 0);
+  return { target: clamp(raw), causes: [...causes, ...laws] };
 }
 
 /** Landelijke doeltevredenheid van een groep, gewogen naar groepsgrootte per regio. */
@@ -61,7 +65,10 @@ export function countrySatisfactionTarget(
 ): { target: number; causes: SatisfactionCause[] } {
   let weight = 0;
   let target = 0;
-  const sums = country.wishes[group].wishes.map((w) => ({ factor: w.factor, deviation: 0, value: 0 }));
+  const sums = [
+    ...country.wishes[group].wishes.map((w) => ({ factor: w.factor, deviation: 0, value: 0 })),
+    ...lawSatisfactionCauses(country, group).map((c) => ({ factor: c.factor, deviation: 0, value: 0 })),
+  ];
   for (const region of country.regions) {
     const w = region.groups[group].size;
     const r = satisfactionTarget(country, region, group);

@@ -7,6 +7,8 @@ import type { Action } from './actions';
 import { countryGdp } from './aggregate';
 import { BUREAUCRACY_ACTION, SPENDING_MAX_SHARE_OF_GDP, TAX_LIMITS } from './balance';
 import { actionCost, changePolicy } from './capital';
+import { LAWS } from '../data/laws';
+import { lawUnemploymentChange } from './laws';
 import type { RejectionReason, ReportEvent } from './report';
 import type { Country } from './types';
 
@@ -72,6 +74,25 @@ export function applyAction(country: Country, action: Action): { event: ReportEv
         cost,
       };
     }
+    case 'setLaw': {
+      const from = country.laws[action.law];
+      country.laws[action.law] = action.value;
+      const shift = lawUnemploymentChange(action.law, from, action.value);
+      for (const region of country.regions) region.economy.naturalUnemploymentRate += shift;
+      return {
+        event: { type: 'lawChanged', countryId: country.id, law: action.law, from, to: action.value },
+        cost,
+      };
+    }
+    case 'improveRelations':
+      return { event: { type: 'relationsImproved', countryId: country.id, target: action.target }, cost };
+    case 'setSanctions':
+      if (action.active) country.sanctions.push(action.target);
+      else country.sanctions = country.sanctions.filter((t) => t !== action.target);
+      return {
+        event: { type: 'sanctionsChanged', countryId: country.id, target: action.target, active: action.active },
+        cost,
+      };
   }
 }
 
@@ -84,13 +105,27 @@ function validate(country: Country, action: Action): RejectionReason | null {
     case 'setSpending':
       return inRange(action.value, 0, maxSpending(country)) ? null : 'outOfRange';
     case 'fundProject': {
-      if (!findProject(action.projectId)) return 'unknownProject';
+      if (findProject(action.projectId)?.countryId !== country.id) return 'unknownProject';
       const state = country.projects.find((p) => p.id === action.projectId);
       if (state && state.status !== 'saving') return 'projectNotOpen';
       return inRange(action.amount, 1, Number.MAX_SAFE_INTEGER) ? null : 'outOfRange';
     }
     case 'changeBureaucracy':
       return null;
+    case 'setLaw': {
+      const info = LAWS[action.law];
+      if (!info) return 'unknownLaw';
+      if (!Number.isInteger(action.value) || action.value < 0 || action.value >= info.options.length) {
+        return 'outOfRange';
+      }
+      return action.value === country.laws[action.law] ? 'noChange' : null;
+    }
+    case 'improveRelations':
+      return action.target === country.id ? 'unknownCountry' : null;
+    case 'setSanctions': {
+      if (action.target === country.id) return 'unknownCountry';
+      return country.sanctions.includes(action.target) === action.active ? 'noChange' : null;
+    }
   }
 }
 

@@ -14,6 +14,12 @@ function controlKey(a: Action): string {
       return `project:${a.projectId}`;
     case 'changeBureaucracy':
       return `bureaucracy:${a.direction}`;
+    case 'setLaw':
+      return `law:${a.law}`;
+    case 'improveRelations':
+      return `relations:${a.target}`;
+    case 'setSanctions':
+      return `sanctions:${a.target}`;
   }
 }
 
@@ -26,7 +32,12 @@ function isNoChange(a: Action, country: Country): boolean {
     case 'fundProject':
       return a.amount <= 0;
     case 'changeBureaucracy':
+    case 'improveRelations':
       return false;
+    case 'setLaw':
+      return country.laws[a.law] === a.value;
+    case 'setSanctions':
+      return country.sanctions.includes(a.target) === a.active;
   }
 }
 

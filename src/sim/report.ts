@@ -3,7 +3,7 @@
 
 import type { Action } from './actions';
 import type { Budget } from './budget';
-import type { GroupId, SpendingId, TaxId, WishFactor } from './types';
+import type { GroupId, LawId, SpendingId, TaxId, WishFactor } from './types';
 
 /** Een oorzaak van een verandering, met de bijdrage (fractie per jaar). */
 export type Cause =
@@ -17,7 +17,9 @@ export type Cause =
   | { kind: 'exciseChange'; value: number }
   | { kind: 'unrest'; value: number } // lage populariteit: onrust
   | { kind: 'strike'; value: number }
-  | { kind: 'projects'; value: number }; // opgeleverde projecten
+  | { kind: 'projects'; value: number } // opgeleverde projecten
+  | { kind: 'law'; law: LawId; value: number }
+  | { kind: 'sanctions'; value: number };
 
 export interface EconomyReport {
   countryId: string;
@@ -41,7 +43,9 @@ export type RejectionReason =
   | 'outOfRange'
   | 'notEnoughCapital'
   | 'unknownProject'
-  | 'projectNotOpen';
+  | 'projectNotOpen'
+  | 'unknownLaw'
+  | 'noChange';
 
 /** Toevallige gebeurtenissen. */
 export type IncidentKind =
@@ -73,6 +77,10 @@ export type ReportEvent =
       projectId?: string;
     }
   | { type: 'brainDrain'; countryId: string; people: number }
+  | { type: 'lawChanged'; countryId: string; law: LawId; from: number; to: number }
+  | { type: 'relationsImproved'; countryId: string; target: string }
+  | { type: 'sanctionsChanged'; countryId: string; target: string; active: boolean }
+  | { type: 'migration'; from: string; to: string; people: number }
   | { type: 'actionRejected'; action: Action; reason: RejectionReason };
 
 /** De begroting van één land over de doorgerekende dag. */

@@ -14,10 +14,10 @@ import { GROUP_IDS } from './types';
 import type { WorldState } from './types';
 
 const nl = (w: WorldState) => w.countries[0]!;
-const tax = (value: number): Action => ({ type: 'setTaxRate', countryId: 'nl', tax: 'income', value });
+const tax = (value: number): Action => ({ type: 'setTaxRate', countryId: 'NLD', tax: 'income', value });
 const fund = (amount: number, projectId = 'drielandentrein'): Action => ({
   type: 'fundProject',
-  countryId: 'nl',
+  countryId: 'NLD',
   projectId,
   amount,
 });
@@ -36,7 +36,7 @@ describe('populariteit en dagbudget', () => {
   });
 
   it('volgt na een dag de tevredenheid van de groepen', () => {
-    const { world } = simulateDay(createInitialWorld(1), []);
+    const { world } = simulateDay(createInitialWorld(1, ['NLD']), []);
     expect(nl(world).politics.popularity).toBeCloseTo(popularity(nl(world)), 10);
   });
 });
@@ -59,13 +59,13 @@ describe('kosten van besluiten', () => {
   });
 
   it('weigert besluiten waarvoor het vermogen niet toereikend is', () => {
-    const { world, report } = simulateDay(createInitialWorld(1), [tax(0.6)]);
+    const { world, report } = simulateDay(createInitialWorld(1, ['NLD']), [tax(0.6)]);
     expect(report.events[0]).toMatchObject({ type: 'actionRejected', reason: 'notEnoughCapital' });
     expect(nl(world).policy.taxes.income).toBeCloseTo(0.3693, 10);
   });
 
   it('laat niet-besteed vermogen vervallen', () => {
-    const { world, report } = simulateDay(createInitialWorld(1), []);
+    const { world, report } = simulateDay(createInitialWorld(1, ['NLD']), []);
     expect(nl(world).politics.capital).toBe(report.politics[0]!.capitalNext);
     expect(nl(world).politics.capital).toBe(capitalBudget(nl(world).politics.popularity));
   });
@@ -75,7 +75,7 @@ describe('projecten', () => {
   const info = findProject('drielandentrein')!;
 
   it('sparen over meerdere dagen in een pot en starten als de pot vol is', () => {
-    let w = createInitialWorld(1);
+    let w = createInitialWorld(1, ['NLD']);
     let days = 0;
     while (nl(w).projects[0]?.status !== 'building' && days < 20) {
       w = simulateDay(w, [fund(nl(w).politics.capital)]).world;
@@ -87,7 +87,7 @@ describe('projecten', () => {
   });
 
   it('worden opgeleverd en laten de provincie harder groeien', () => {
-    const w0 = createInitialWorld(1);
+    const w0 = createInitialWorld(1, ['NLD']);
     nl(w0).politics.capital = 1e6;
     let w = simulateDay(w0, [fund(info.capitalCost)]).world;
     for (let i = 0; i < info.months + 10; i++) w = simulateDay(w, []).world;
@@ -97,7 +97,7 @@ describe('projecten', () => {
   });
 
   it('weigert onbekende of al gestarte projecten', () => {
-    const w0 = createInitialWorld(1);
+    const w0 = createInitialWorld(1, ['NLD']);
     nl(w0).politics.capital = 1e6;
     const r1 = simulateDay(w0, [fund(10, 'bestaat-niet')]).report;
     expect(r1.events[0]).toMatchObject({ reason: 'unknownProject' });
@@ -106,7 +106,7 @@ describe('projecten', () => {
   });
 
   it('rekent nooit meer vermogen dan nog nodig is', () => {
-    const w0 = createInitialWorld(1);
+    const w0 = createInitialWorld(1, ['NLD']);
     nl(w0).politics.capital = 1e6;
     const r = simulateDay(w0, [fund(10_000)]).report;
     expect(r.events[0]).toMatchObject({ type: 'projectFunded', amount: info.capitalCost });
@@ -116,7 +116,7 @@ describe('projecten', () => {
 
 describe('bureaucratie', () => {
   it('groeit vanzelf en door besluiten', () => {
-    const w0 = createInitialWorld(1);
+    const w0 = createInitialWorld(1, ['NLD']);
     const quiet = nl(simulateDay(w0, []).world).politics.bureaucracy;
     const busy = nl(simulateDay(w0, [tax(0.37)]).world).politics.bureaucracy;
     expect(quiet).toBeGreaterThan(nl(w0).politics.bureaucracy);
@@ -124,11 +124,11 @@ describe('bureaucratie', () => {
   });
 
   it('stijgt harder als ambtenarensalarissen omlaag gaan', () => {
-    const w0 = createInitialWorld(1);
+    const w0 = createInitialWorld(1, ['NLD']);
     nl(w0).politics.capital = 1e6;
     const cut: Action = {
       type: 'setSpending',
-      countryId: 'nl',
+      countryId: 'NLD',
       category: 'civilServiceWages',
       value: nl(w0).policy.spending.civilServiceWages * 0.8,
     };
@@ -143,8 +143,8 @@ describe('bureaucratie', () => {
   });
 
   it('daalt door regels te schrappen', () => {
-    const w0 = createInitialWorld(1);
-    const r = simulateDay(w0, [{ type: 'changeBureaucracy', countryId: 'nl', direction: 'down' }]);
+    const w0 = createInitialWorld(1, ['NLD']);
+    const r = simulateDay(w0, [{ type: 'changeBureaucracy', countryId: 'NLD', direction: 'down' }]);
     expect(nl(r.world).politics.bureaucracy).toBeLessThan(nl(w0).politics.bureaucracy - 4);
   });
 });
@@ -160,7 +160,7 @@ describe('incidenten', () => {
 
   it('komen voor bij chaos, en zijn gelijk bij dezelfde seed', () => {
     const run = (seed: number) => {
-      let w = createInitialWorld(seed);
+      let w = createInitialWorld(seed, ['NLD']);
       nl(w).politics.bureaucracy = 0;
       const kinds: string[] = [];
       for (let i = 0; i < 30; i++) {
@@ -179,7 +179,7 @@ describe('incidenten', () => {
 
 describe('lage populariteit', () => {
   it('geeft onrust in de economie en een braindrain', () => {
-    const w0 = createInitialWorld(1);
+    const w0 = createInitialWorld(1, ['NLD']);
     for (const r of nl(w0).regions) for (const id of GROUP_IDS) r.groups[id].satisfaction = 2;
     nl(w0).politics.popularity = 2;
     expect(growthCauses(nl(w0)).some((c) => c.kind === 'unrest')).toBe(true);

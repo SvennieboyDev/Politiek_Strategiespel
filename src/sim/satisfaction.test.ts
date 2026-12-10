@@ -109,14 +109,14 @@ describe('tevredenheid in simulateDay', () => {
   it('daalt voor de middenklasse als de inkomstenbelasting fors omhoog gaat', () => {
     const before = countryGroupSatisfaction(nl(run(12)), 'middle');
     const after = countryGroupSatisfaction(
-      nl(run(12, [{ type: 'setTaxRate', countryId: 'nl', tax: 'income', value: 0.47 }])),
+      nl(run(12, [{ type: 'setTaxRate', countryId: 'NLD', tax: 'income', value: 0.47 }])),
       'middle',
     );
     expect(after).toBeLessThan(before - 10);
   });
 
   it('blijft tussen 0 en 100, ook bij extreem beleid', () => {
-    const actions: Action[] = TAX_IDS.map((tax) => ({ type: 'setTaxRate', countryId: 'nl', tax, value: 0 }));
+    const actions: Action[] = TAX_IDS.map((tax) => ({ type: 'setTaxRate', countryId: 'NLD', tax, value: 0 }));
     const country = nl(run(60, actions));
     for (const region of country.regions) {
       for (const group of GROUP_IDS) {

@@ -15,8 +15,12 @@ import {
   YEARS_PER_GAME_DAY,
 } from './balance';
 import { computeBudget } from './budget';
+import { updateCities, updateMobility } from './demographics';
+import { applyDiplomacyEvents, sanctionEffect, updateRelations } from './diplomacy';
 import { updateEconomy } from './economy';
 import { rollIncidents } from './incidents';
+import { updateOpinion } from './laws';
+import { updateMigration } from './migration';
 import { updatePolitics } from './politics';
 import { updateProjects } from './projects';
 import type { BudgetReport, Cause, DayReport, IncidentKind, ReportEvent } from './report';
@@ -40,24 +44,29 @@ export function simulateDay(
   // 1. Acties, in volgorde, betaald met politiek vermogen.
   for (const action of actions) {
     const i = next.countries.findIndex((c) => c.id === action.countryId);
-    if (i < 0) {
+    const target = 'target' in action ? action.target : null;
+    if (i < 0 || (target !== null && !next.countries.some((c) => c.id === target))) {
       events.push({ type: 'actionRejected', action, reason: 'unknownCountry' });
       continue;
     }
     const { event, cost } = applyAction(next.countries[i]!, action);
     events.push(event);
     spent[i]! += cost;
-    if (event.type === 'taxChanged' || event.type === 'spendingChanged') decisions[i]! += 1;
+    if (event.type === 'taxChanged' || event.type === 'spendingChanged' || event.type === 'lawChanged') {
+      decisions[i]! += 1;
+    }
   }
+  applyDiplomacyEvents(next, events);
 
   // 2. Toevallige gebeurtenissen van vandaag.
   const incidents = next.countries.map((c) => rollIncidents(next, c));
 
   // 3. Economie, projecten en begroting.
+  const sanctions = next.countries.map((c) => sanctionEffect(next, c) - c.economy.reference.sanctionEffect);
   const economies = next.countries.map((c, i) => {
-    const extra: Cause[] = incidents[i]!.includes('strike')
-      ? [{ kind: 'strike', value: STRIKE_GROWTH_EFFECT }]
-      : [];
+    const extra: Cause[] = [];
+    if (incidents[i]!.includes('strike')) extra.push({ kind: 'strike', value: STRIKE_GROWTH_EFFECT });
+    if (Math.abs(sanctions[i]!) > 1e-9) extra.push({ kind: 'sanctions', value: sanctions[i]! });
     return updateEconomy(c, policiesBefore[i]!, extra);
   });
   next.countries.forEach((c) => events.push(...updateProjects(c)));
@@ -76,12 +85,21 @@ export function simulateDay(
     return report;
   });
 
-  // 5. Politiek: populariteit, bureaucratie en het vermogen voor morgen.
+  // 5. Steden, groepen en migratie.
+  next.countries.forEach((c) => {
+    updateCities(c);
+    updateMobility(c);
+  });
+  events.push(...updateMigration(next));
+
+  // 6. Politiek: populariteit, bureaucratie, opinie, relaties en het vermogen voor morgen.
   const politics = next.countries.map((c, i) => {
     const r = updatePolitics(c, decisions[i]!, spent[i]!);
     events.push(...r.events);
+    updateOpinion(c);
     return r.report;
   });
+  updateRelations(next);
 
   next.day = world.day + 1;
   return {

@@ -41,10 +41,26 @@ export interface RegionEconomy {
   growthBonus: number;
 }
 
-/** Een regio: in Nederland een provincie. */
+/** Een stad. Steden groeien langzaam, vooral in regio's die het goed doen. */
+export interface City {
+  id: string;
+  name: string;
+  population: number;
+  lon: number;
+  lat: number;
+  capital: boolean;
+}
+
+/** Een regio: in Nederland een provincie, in Duitsland een Bundesland, enzovoort. */
 export interface Region {
   id: string;
   name: string;
+  cities: City[];
+  /**
+   * Aandeel armen en ondernemers onder de volwassenen bij de start. De groepen
+   * verschuiven door het beleid; dit is het ijkpunt daarvoor.
+   */
+  baseShares: { poor: number; entrepreneurs: number };
   /**
    * Minderjarigen. Zij hebben geen eigen inkomen, vallen daarom buiten de vijf
    * groepen en hebben geen eigen tevredenheid. Ze tellen wel mee in de bevolking.
@@ -81,6 +97,13 @@ export interface NationalEconomy {
     taxes: Record<TaxId, number>;
     /** Uitgaven als fractie van het bbp. */
     spendingShares: Record<SpendingId, number>;
+    /** De wetten bij de start. Effecten van wetten gelden t.o.v. deze stand. */
+    laws: Record<LawId, number>;
+    /** Groei-effect van sancties bij de start (zit al in de trend). */
+    sanctionEffect: number;
+    /** Schuld (fractie van het bbp) en rente bij de start. */
+    debtRatio: number;
+    interestRate: number;
   };
 }
 
@@ -138,7 +161,54 @@ export type WishFactor =
   | { kind: 'spending'; category: SpendingId } // afwijking in % t.o.v. het startbeleid (als deel van het bbp)
   | { kind: 'inflation' } // procentpunten boven het inflatiedoel
   | { kind: 'unemployment' } // procentpunten boven de normale werkloosheid van de provincie
-  | { kind: 'growth' }; // procentpunten groei boven de trend
+  | { kind: 'growth' } // procentpunten groei boven de trend
+  | { kind: 'law'; law: LawId }; // stappen dichter bij (of verder van) wat de groep wil
+
+/** De wetten die een land kan veranderen (zie src/data/laws.ts). */
+export type LawId =
+  | 'samesexMarriage'
+  | 'abortion'
+  | 'euthanasia'
+  | 'softDrugs'
+  | 'deathPenalty'
+  | 'conscription'
+  | 'nuclear'
+  | 'retirementAge'
+  | 'minimumWage'
+  | 'workWeek'
+  | 'immigration'
+  | 'borders'
+  | 'pressFreedom'
+  | 'protest'
+  | 'rentControl'
+  | 'climate'
+  | 'tuition'
+  | 'guns'
+  | 'prostitution'
+  | 'sundayShopping';
+
+export const LAW_IDS: readonly LawId[] = [
+  'samesexMarriage',
+  'abortion',
+  'euthanasia',
+  'softDrugs',
+  'deathPenalty',
+  'conscription',
+  'nuclear',
+  'retirementAge',
+  'minimumWage',
+  'workWeek',
+  'immigration',
+  'borders',
+  'pressFreedom',
+  'protest',
+  'rentControl',
+  'climate',
+  'tuition',
+  'guns',
+  'prostitution',
+  'sundayShopping',
+];
 
 export interface Wish {
   factor: WishFactor;
@@ -181,8 +251,17 @@ export interface ProjectState {
 }
 
 export interface Country {
+  /** ISO 3166-1 alpha-3, bijvoorbeeld NLD. */
   id: string;
   name: string;
+  /** De leider (bij een bot een verzonnen naam). */
+  leader: string;
+  /** Ligging van de hoofdstad [lengtegraad, breedtegraad]. */
+  position: [number, number];
+  /** Hoe progressief de bevolking is, van 0 (behoudend) tot 1 (progressief). */
+  progressive: number;
+  eu: boolean;
+  nato: boolean;
   /** Regio's in vaste volgorde. Landcijfers zijn optellingen hiervan. */
   regions: Region[];
   economy: NationalEconomy;
@@ -190,6 +269,14 @@ export interface Country {
   wishes: Record<GroupId, GroupWishes>;
   politics: Politics;
   projects: ProjectState[];
+  /** Per wet de gekozen optie (index in src/data/laws.ts). */
+  laws: Record<LawId, number>;
+  /** Waar de publieke opinie per wet ligt (kommagetal tussen de opties). */
+  opinion: Record<LawId, number>;
+  /** Hoe dit land over andere landen denkt, van -100 tot 100. */
+  relations: Record<string, number>;
+  /** Landen waartegen dit land sancties heeft ingesteld. */
+  sanctions: string[];
 }
 
 export interface WorldState {
@@ -197,5 +284,7 @@ export interface WorldState {
   day: number;
   /** Interne toestand van de seeded random generator (zie random.ts). */
   rngState: number;
+  /** Het land van de speler. De andere landen worden door bots bestuurd. */
+  playerCountryId: string;
   countries: Country[];
 }

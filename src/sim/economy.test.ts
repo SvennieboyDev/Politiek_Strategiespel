@@ -16,7 +16,7 @@ import type { WorldState } from './types';
 const nl = (w: WorldState) => w.countries[0]!;
 
 function run(days: number, actions: Action[] = []): WorldState {
-  let w = createInitialWorld(1);
+  let w = createInitialWorld(1, ['NLD']);
   // Genoeg politiek vermogen, zodat ook grote besluiten doorgaan.
   w.countries[0]!.politics.capital = 1e6;
   for (let i = 0; i < days; i++) w = simulateDay(w, i === 0 ? actions : []).world;
@@ -84,7 +84,7 @@ describe('werkloosheid', () => {
   });
 
   it('stijgt als de groei achterblijft', () => {
-    const w = run(12, [{ type: 'setTaxRate', countryId: 'nl', tax: 'income', value: 0.5 }]);
+    const w = run(12, [{ type: 'setTaxRate', countryId: 'NLD', tax: 'income', value: 0.5 }]);
     expect(countryUnemploymentRate(nl(w))).toBeGreaterThan(
       countryUnemploymentRate(createNetherlands()),
     );
@@ -101,7 +101,7 @@ describe('inflatie', () => {
 
   it('springt omhoog door een btw-verhoging en zakt daarna weer', () => {
     const base = nl(run(1)).economy.inflation;
-    const vat: Action[] = [{ type: 'setTaxRate', countryId: 'nl', tax: 'vat', value: 0.25 }];
+    const vat: Action[] = [{ type: 'setTaxRate', countryId: 'NLD', tax: 'vat', value: 0.25 }];
     const day1 = nl(run(1, vat)).economy.inflation;
     const day12 = nl(run(12, vat)).economy.inflation;
     expect(day1 - base).toBeGreaterThan(0.02);
@@ -115,7 +115,7 @@ describe('rente', () => {
   });
 
   it('loopt langzaam op bij een hoge schuld', () => {
-    let w = createInitialWorld(1);
+    let w = createInitialWorld(1, ['NLD']);
     nl(w).economy.debt = 1.2 * countryGdp(nl(w));
     const start = nl(w).economy.interestRate;
     for (let i = 0; i < 12; i++) w = simulateDay(w, []).world;
@@ -151,7 +151,7 @@ describe('lange termijn', () => {
   it('geeft ook bij extreem beleid geldige getallen', () => {
     const actions: Action[] = TAX_IDS.map((tax) => ({
       type: 'setTaxRate',
-      countryId: 'nl',
+      countryId: 'NLD',
       tax,
       value: 0,
     }));

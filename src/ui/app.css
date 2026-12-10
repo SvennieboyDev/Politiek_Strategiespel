@@ -108,29 +108,160 @@ input[type='range'] {
 .map svg:active {
   cursor: grabbing;
 }
-.map .country {
+.map .land,
+.map .region.other {
   fill: var(--land-other);
-  stroke: var(--land-other-line);
-  stroke-width: 0.7;
+  stroke: var(--land-other);
+  stroke-width: 0.4;
   vector-effect: non-scaling-stroke;
 }
-.map .lake {
-  fill: var(--water);
-}
-.map .province {
-  fill: var(--land-own);
-  stroke: var(--land-own-line);
-  stroke-width: 0.7;
-  vector-effect: non-scaling-stroke;
+.map .region {
   cursor: pointer;
 }
-.map .province:hover {
+.map .region.own {
+  fill: var(--land-own);
+  stroke: var(--land-own-line);
+  stroke-width: 0.6;
+  vector-effect: non-scaling-stroke;
+}
+.map .region.own:hover {
   fill: #f0f3f6;
 }
-.map .province.selected {
+.map .region.other:hover,
+.map .region.other.picked {
+  fill: #cfd2d4;
+  stroke: #cfd2d4;
+}
+.map .region.own.selected {
   fill: #e1eaf3;
   stroke: #5b7896;
   stroke-width: 1.4;
+}
+.map .lake {
+  fill: var(--water);
+  pointer-events: none;
+}
+.map .border {
+  fill: none;
+  stroke: #858580;
+  stroke-width: 0.9;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+
+/* Wegen en spoor: verder ingezoomd zie je meer. */
+.map .infra path {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.map .road {
+  stroke: #dcd6c8;
+  stroke-width: 0.6;
+}
+.map .motorway {
+  stroke: #c9a66b;
+  stroke-width: 1;
+}
+.map .rail-base {
+  stroke: #7d7d7d;
+  stroke-width: 1.2;
+}
+.map .rail-dash {
+  stroke: #fff;
+  stroke-width: 0.6;
+  stroke-dasharray: 3 3;
+}
+.map.far .infra {
+  display: none;
+}
+.map.mid .road,
+.map.mid .rail-dash {
+  display: none;
+}
+.map.mid .motorway {
+  stroke-width: 0.6;
+  opacity: 0.7;
+}
+.map.mid .rail-base {
+  stroke-width: 0.6;
+  opacity: 0.6;
+}
+
+/* Grote projecten */
+.map .project-shape {
+  fill: none;
+  stroke-width: 3;
+  vector-effect: non-scaling-stroke;
+  stroke-linecap: round;
+  pointer-events: stroke;
+}
+.map .project-shape.planned {
+  stroke: #9fb2c8;
+  stroke-dasharray: 2 5;
+}
+.map .project-shape.saving {
+  stroke: #5b7896;
+  stroke-dasharray: 2 5;
+}
+.map .project-shape.building {
+  stroke: #d07a2b;
+  stroke-dasharray: 8 4;
+}
+.map .project-shape.done.rail {
+  stroke: #333;
+}
+.map .project-shape.done.road {
+  stroke: #c9a66b;
+}
+.map .project-shape.done.dike {
+  stroke: #5b6b78;
+}
+.map rect.project-shape {
+  stroke-width: 1.5;
+  fill: #fff;
+}
+.map rect.project-shape.done {
+  fill: #5b6b78;
+  stroke: #5b6b78;
+}
+
+/* Steden */
+.map circle.city {
+  fill: #fff;
+  stroke: #555;
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+  cursor: pointer;
+}
+.map circle.city.own {
+  fill: #444;
+  stroke: #fff;
+}
+.map circle.city.capital {
+  stroke-width: 2;
+}
+.map circle.city.selected {
+  fill: var(--accent);
+}
+.map text.city,
+.map .label {
+  fill: #333;
+  paint-order: stroke;
+  stroke: rgba(255, 255, 255, 0.85);
+  stroke-linejoin: round;
+  cursor: pointer;
+  user-select: none;
+}
+.map text.city:not(.own),
+.map .muted-label {
+  fill: #666;
+}
+.map .label {
+  pointer-events: none;
+  text-anchor: middle;
 }
 .map .zoom {
   position: absolute;
@@ -259,6 +390,65 @@ table.t.policy input[type='range'] {
   gap: 8px;
   align-items: center;
 }
-.map .lake {
-  pointer-events: none;
+
+/* Wetten */
+.law {
+  padding: 6px 0 4px;
+  border-top: 1px solid #eee;
+}
+.law .row {
+  display: flex;
+  justify-content: space-between;
+}
+.law .options {
+  display: flex;
+  margin-top: 4px;
+}
+.law .options button {
+  flex: 1;
+  border-radius: 0;
+  padding: 3px 4px;
+  font-size: 12px;
+  margin-left: -1px;
+}
+.law .options button.current {
+  background: #e8edf3;
+  border-color: #9fb2c8;
+  position: relative;
+}
+.law .options button.chosen {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+  position: relative;
+}
+.law .opinion {
+  position: relative;
+  height: 6px;
+}
+.law .opinion div {
+  position: absolute;
+  top: 1px;
+  width: 5px;
+  height: 5px;
+  margin-left: -2.5px;
+  border-radius: 50%;
+  background: #999;
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 12px;
+}
+.actions button {
+  display: flex;
+  justify-content: space-between;
+}
+table.t.clickable tbody tr {
+  cursor: pointer;
+}
+table.t.clickable tbody tr:hover {
+  background: #f5f5f5;
 }

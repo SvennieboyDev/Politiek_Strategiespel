@@ -48,7 +48,14 @@ Om te testen is er een knop **"Volgende dag"** in plaats van een echte tick om m
 - Populariteit en bureaucratie zoals beschreven in `ONTWERP.md`.
 - Een eenvoudige dagkrant met de belangrijkste gebeurtenissen van de dag.
 
-**Nog niet bouwen:** andere speelbare landen en bots, diplomatie, oorlog, allianties, multiplayer en de server. Die komen in latere fases.
+## Fase 2 (gebouwd)
+
+- De kaart toont wegen, spoor, groeiende steden en grote projecten (gestippeld tijdens sparen en bouw).
+- Wetten (`src/data/laws.ts`) met publieke opinie per wet.
+- Heel Europa (42 landen, startdata in `src/data/europe/`), bestuurd door bots (`src/sim/bots.ts`) via gewone `Action`s.
+- Diplomatie: relaties, sancties en migratie tussen landen; buitenlands nieuws in de krant.
+
+**Nog niet bouwen:** oorlog, allianties, multiplayer en de server. Die komen in latere fases.
 
 ## Stijl van de interface
 

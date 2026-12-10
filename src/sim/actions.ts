@@ -1,7 +1,7 @@
 // Elke handeling van een speler of bot is een Action. De interface verzamelt
 // acties; alleen simulateDay verwerkt ze en wijzigt de state.
 
-import type { SpendingId, TaxId } from './types';
+import type { LawId, SpendingId, TaxId } from './types';
 
 export interface SetTaxRateAction {
   type: 'setTaxRate';
@@ -33,8 +33,34 @@ export interface ChangeBureaucracyAction {
   direction: 'down' | 'up';
 }
 
+/** Zet een wet op een andere optie (index in src/data/laws.ts). */
+export interface SetLawAction {
+  type: 'setLaw';
+  countryId: string;
+  law: LawId;
+  value: number;
+}
+
+/** Investeer in de relatie met een ander land (handelsmissie, staatsbezoek). */
+export interface ImproveRelationsAction {
+  type: 'improveRelations';
+  countryId: string;
+  target: string;
+}
+
+/** Stel sancties in tegen een ander land, of hef ze op. */
+export interface SetSanctionsAction {
+  type: 'setSanctions';
+  countryId: string;
+  target: string;
+  active: boolean;
+}
+
 export type Action =
   | SetTaxRateAction
   | SetSpendingAction
   | FundProjectAction
-  | ChangeBureaucracyAction;
+  | ChangeBureaucracyAction
+  | SetLawAction
+  | ImproveRelationsAction
+  | SetSanctionsAction;

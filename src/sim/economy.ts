@@ -4,7 +4,6 @@
 
 import { countryGdp, countryUnemploymentRate, labourForce } from './aggregate';
 import {
-  BASE_INTEREST_RATE,
   DEBT_GROWTH_EFFECT,
   DEBT_RISK_PREMIUM,
   DEBT_THRESHOLD,
@@ -28,6 +27,7 @@ import {
   VAT_PASS_THROUGH,
   YEARS_PER_GAME_DAY,
 } from './balance';
+import { lawGrowthCauses } from './laws';
 import type { Cause, EconomyReport } from './report';
 import { SPENDING_IDS, TAX_IDS } from './types';
 import type { Country, Policy } from './types';
@@ -46,6 +46,11 @@ function clamp(x: number, min: number, max: number): number {
 
 function total(causes: readonly Cause[]): number {
   return causes.reduce((sum, c) => sum + c.value, 0);
+}
+
+/** Schuld boven dit niveau remt de groei en verhoogt de rente: 60%, of de schuld bij de start. */
+export function debtThreshold(country: Country): number {
+  return Math.max(DEBT_THRESHOLD, country.economy.reference.debtRatio);
 }
 
 /**
@@ -74,7 +79,7 @@ export function growthCauses(country: Country, extra: readonly Cause[] = []): Ca
     if (Math.abs(value) > NEGLIGIBLE) causes.push({ kind: 'spending', category, value });
   }
 
-  const excessDebt = Math.max(0, economy.debt / gdp - DEBT_THRESHOLD);
+  const excessDebt = Math.max(0, economy.debt / gdp - debtThreshold(country));
   if (excessDebt > 0) causes.push({ kind: 'debt', value: DEBT_GROWTH_EFFECT * excessDebt });
 
   const pop = country.politics.popularity;
@@ -83,7 +88,7 @@ export function growthCauses(country: Country, extra: readonly Cause[] = []): Ca
     causes.push({ kind: 'unrest', value });
   }
 
-  return [...causes, ...extra];
+  return [...causes, ...lawGrowthCauses(country), ...extra];
 }
 
 /**
@@ -163,8 +168,8 @@ export function updateEconomy(
   economy.otherSpending *= gdpFactor;
 
   // Rente: een deel van de schuld wordt hergefinancierd tegen de marktrente.
-  const excessDebt = Math.max(0, economy.debt / gdpBefore - DEBT_THRESHOLD);
-  const marketRate = BASE_INTEREST_RATE + DEBT_RISK_PREMIUM * excessDebt;
+  const excessDebt = Math.max(0, economy.debt / gdpBefore - debtThreshold(country));
+  const marketRate = economy.reference.interestRate + DEBT_RISK_PREMIUM * excessDebt;
   economy.interestRate += REFINANCING_SHARE * (marketRate - economy.interestRate);
   economy.growthRate = growthRate;
 

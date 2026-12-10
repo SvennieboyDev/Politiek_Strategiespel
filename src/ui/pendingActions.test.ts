@@ -4,10 +4,10 @@ import type { Action } from '../sim/actions';
 import { toggleAction, upsertAction } from './pendingActions';
 
 const nl = createNetherlands();
-const vat = (value: number): Action => ({ type: 'setTaxRate', countryId: 'nl', tax: 'vat', value });
+const vat = (value: number): Action => ({ type: 'setTaxRate', countryId: 'NLD', tax: 'vat', value });
 const fund = (amount: number): Action => ({
   type: 'fundProject',
-  countryId: 'nl',
+  countryId: 'NLD',
   projectId: 'lelylijn',
   amount,
 });
@@ -28,7 +28,7 @@ describe('upsertAction', () => {
 
 describe('toggleAction', () => {
   it('zet een knop aan en weer uit', () => {
-    const a: Action = { type: 'changeBureaucracy', countryId: 'nl', direction: 'down' };
+    const a: Action = { type: 'changeBureaucracy', countryId: 'NLD', direction: 'down' };
     expect(toggleAction(toggleAction([], a), a)).toEqual([]);
     expect(toggleAction([], a)).toEqual([a]);
   });

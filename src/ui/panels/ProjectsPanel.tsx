@@ -18,7 +18,7 @@ export function ProjectsPanel({ country, pending, plan, onChange }: Props) {
   const regionName = (id: string) => country.regions.find((r) => r.id === id)?.name ?? id;
   return (
     <>
-      {PROJECTS.map((info) => {
+      {PROJECTS.filter((p) => p.countryId === country.id).map((info) => {
         const state = country.projects.find((p) => p.id === info.id);
         const status = state?.status ?? 'saving';
         const saved = state?.saved ?? 0;

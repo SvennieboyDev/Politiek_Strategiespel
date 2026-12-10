@@ -5,7 +5,7 @@ import type { DayReport } from '../sim/report';
 import type { WorldState } from '../sim/types';
 
 const KEY = 'politiek-strategiespel';
-const VERSION = 2;
+const VERSION = 3;
 
 export interface SavedGame {
   world: WorldState;

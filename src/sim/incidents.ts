@@ -9,6 +9,7 @@ import {
   STRIKE_MAX_CHANCE,
   UNREST_THRESHOLD,
 } from './balance';
+import { lawStrikeFactor } from './laws';
 import { nextRandom } from './random';
 import type { IncidentKind } from './report';
 import type { Country, WorldState } from './types';
@@ -49,6 +50,6 @@ export function rollIncidents(world: WorldState, country: Country): IncidentKind
         : ['cracks', ...(hasProject ? (['projectDelay'] as const) : [])];
     result.push(options[Math.floor(pick * options.length)]!);
   }
-  if (strike < strikeChance(country.politics.popularity)) result.push('strike');
+  if (strike < strikeChance(country.politics.popularity) * lawStrikeFactor(country)) result.push('strike');
   return result;
 }

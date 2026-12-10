@@ -3,12 +3,15 @@
 
 import { GROUP_INFO } from '../../data/groups';
 import { SPENDING_INFO, TAX_INFO } from '../../data/policyLabels';
+import { LAWS } from '../../data/laws';
 import { findProject } from '../../data/projects';
 import { TREND_GROWTH } from '../../sim/balance';
 import type { DayReport, ReportEvent } from '../../sim/report';
 import { GROUP_IDS } from '../../sim/types';
+import type { WorldState } from '../../sim/types';
 import { satisfactionCauseLabel } from '../causes';
 import { formatEuro, formatInteger, formatPercent } from '../format';
+import { foreignStories } from './foreignNews';
 
 export interface Story {
   title: string;
@@ -63,6 +66,14 @@ function fromEvent(e: ReportEvent): Story | null {
           return { title: 'Landelijke staking legt land plat', weight: 85 };
       }
       return null;
+    case 'lawChanged': {
+      const law = LAWS[e.law];
+      return {
+        title: `${law.name}: ${law.options[e.to]!.toLowerCase()}`,
+        body: `Was ${law.options[e.from]!.toLowerCase()}.`,
+        weight: 60 + law.salience * 5,
+      };
+    }
     case 'brainDrain':
       return {
         title: 'Ondernemers en studenten vertrekken',
@@ -74,8 +85,8 @@ function fromEvent(e: ReportEvent): Story | null {
   }
 }
 
-export function headlines(report: DayReport, countryId: string): Story[] {
-  const stories: Story[] = [];
+export function headlines(report: DayReport, countryId: string, world?: WorldState): Story[] {
+  const stories: Story[] = world ? foreignStories(report, world, countryId) : [];
   for (const e of report.events) {
     if ('countryId' in e && e.countryId !== countryId) continue;
     const story = fromEvent(e);

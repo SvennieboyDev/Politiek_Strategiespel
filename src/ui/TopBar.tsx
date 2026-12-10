@@ -2,13 +2,15 @@ import type { Country } from '../sim/types';
 import { formatMonth } from './calendar';
 import { formatInteger } from './format';
 
-export type Tab = 'policy' | 'economy' | 'people' | 'projects';
+export type Tab = 'policy' | 'laws' | 'economy' | 'people' | 'projects' | 'countries';
 
 const TABS: Array<[Tab, string]> = [
   ['policy', 'Beleid'],
+  ['laws', 'Wetten'],
   ['economy', 'Economie'],
   ['people', 'Bevolking'],
   ['projects', 'Projecten'],
+  ['countries', 'Landen'],
 ];
 
 interface Props {

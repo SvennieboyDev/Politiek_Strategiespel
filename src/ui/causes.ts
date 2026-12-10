@@ -1,5 +1,6 @@
 // Tekst bij een oorzaak van een economische verandering.
 
+import { LAWS } from '../data/laws';
 import { SPENDING_INFO, TAX_INFO } from '../data/policyLabels';
 import type { Cause, SatisfactionCause } from '../sim/report';
 
@@ -35,6 +36,10 @@ export function causeLabel(cause: Cause, context: CauseContext): string {
       return 'Staking';
     case 'projects':
       return 'Projecten';
+    case 'law':
+      return LAWS[cause.law].name;
+    case 'sanctions':
+      return 'Sancties';
   }
 }
 
@@ -53,5 +58,7 @@ export function satisfactionCauseLabel(cause: SatisfactionCause): string {
       return `Werkloosheid ${up ? 'hoger' : 'lager'} dan normaal`;
     case 'growth':
       return `Groei ${up ? 'boven' : 'onder'} de trend`;
+    case 'law':
+      return LAWS[f.law].name;
   }
 }

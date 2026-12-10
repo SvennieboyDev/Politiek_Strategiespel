@@ -56,7 +56,7 @@ describe('begroting in simulateDay', () => {
 
   it('rekent met de besluiten van die dag: hogere belasting geeft een overschot', () => {
     const { world: next, report } = simulateDay(world, [
-      { type: 'setTaxRate', countryId: 'nl', tax: 'income', value: 0.45 },
+      { type: 'setTaxRate', countryId: 'NLD', tax: 'income', value: 0.45 },
     ]);
     expect(report.budgets[0]!.balanceToday).toBeGreaterThan(0);
     expect(next.countries[0]!.economy.debt).toBeLessThan(world.countries[0]!.economy.debt);
